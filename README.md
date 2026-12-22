@@ -28,7 +28,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [x] Phase 0: Project setup
 - [x] Phase 1: UI research and design system
 - [x] Phase 2: Database and auth
-- [ ] Phase 3: Posts, editor and versions
+- [x] Phase 3: Posts, editor and versions
 - [ ] Phase 4: Public pages, basic SEO and first deploy
 - [ ] Phase 5: Runnable code
 - [ ] Phase 6: Daily verification
@@ -262,6 +262,7 @@ model Post {
   excerpt            String?
   coverImageUrl      String?
   draftContent       String
+  draftTags          String[]      // PostTag changes only on publish
   status             PostStatus    @default(DRAFT)
   publishedVersionId String?       @unique @db.Uuid
   publishedAt        DateTime?
@@ -277,7 +278,7 @@ model Post {
   views              PostView[]
   reports            Report[]
 
-  @@index([authorId])
+  @@index([authorId, updatedAt])
   @@index([status, publishedAt])
 }
 
@@ -286,6 +287,8 @@ model PostVersion {
   postId       String    @db.Uuid
   number       Int
   title        String
+  excerpt      String?
+  coverImageUrl String?
   content      String
   changeNote   String?
   createdAt    DateTime  @default(now())
@@ -418,7 +421,8 @@ model Report {
 **Database rules**
 
 - Turn off the Supabase Data API. Also enable RLS on every table with no public policies, as a second layer of safety.
-- `draftContent` changes on every autosave. A `PostVersion` never changes after it is created.
+- `title`, `excerpt`, `coverImageUrl`, `draftContent` and `draftTags` on `Post` are the draft and change on every autosave. A `PostVersion` never changes after it is created.
+- Public pages read the published `PostVersion` and `PostTag`, never the draft fields.
 - Snippets belong to a version, so old results stay correct when the author edits the post.
 
 ## 8. Runnable code format
@@ -598,10 +602,10 @@ Show me **2 different design directions** with colors, fonts, layout idea and a 
 - Version history with a diff view.
 
 **Done when**
-- [ ] Refreshing the page does not lose saved work.
-- [ ] Editing a published post does not change the public page until it is published again.
-- [ ] One author cannot read or edit another author's draft.
-- [ ] Scripts and unsafe HTML inside Markdown do not run.
+- [x] Refreshing the page does not lose saved work.
+- [x] Editing a published post does not change the public page until it is published again.
+- [x] One author cannot read or edit another author's draft.
+- [x] Scripts and unsafe HTML inside Markdown do not run.
 
 ## Phase 4: Public pages, basic SEO and first deploy
 

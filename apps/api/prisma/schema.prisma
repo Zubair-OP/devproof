@@ -17,6 +17,18 @@ enum Role {
   ADMIN
 }
 
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SnippetStatus {
+  NOT_CHECKED
+  WORKING
+  BROKEN
+}
+
 model Profile {
   id          String   @id @db.Uuid // same ID as the Supabase Auth user
   username    String   @unique
@@ -27,4 +39,81 @@ model Profile {
   isBanned    Boolean  @default(false)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  posts       Post[]
+}
+
+// title, excerpt, coverImageUrl, draftContent and draftTags are the author's draft and change on
+// every autosave. Readers only get the published version and the rows in PostTag.
+model Post {
+  id                 String        @id @default(uuid()) @db.Uuid
+  authorId           String        @db.Uuid
+  slug               String        @unique
+  title              String
+  excerpt            String?
+  coverImageUrl      String?
+  draftContent       String
+  draftTags          String[]
+  status             PostStatus    @default(DRAFT)
+  publishedVersionId String?       @unique @db.Uuid
+  publishedAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  author             Profile       @relation(fields: [authorId], references: [id])
+  publishedVersion   PostVersion?  @relation("PublishedVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  versions           PostVersion[] @relation("PostVersions")
+  tags               PostTag[]
+
+  @@index([authorId, updatedAt])
+  @@index([status, publishedAt])
+}
+
+// Never changes after it is created.
+model PostVersion {
+  id            String    @id @default(uuid()) @db.Uuid
+  postId        String    @db.Uuid
+  number        Int
+  title         String
+  excerpt       String?
+  coverImageUrl String?
+  content       String
+  changeNote    String?
+  createdAt     DateTime  @default(now())
+  post          Post      @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
+  publishedFor  Post?     @relation("PublishedVersion")
+  snippets      Snippet[]
+
+  @@unique([postId, number])
+}
+
+model Snippet {
+  id             String        @id @default(uuid()) @db.Uuid
+  versionId      String        @db.Uuid
+  key            String // the name in the Markdown block
+  code           String
+  packages       String[]
+  expectedOutput String?
+  checkEnabled   Boolean       @default(true)
+  status         SnippetStatus @default(NOT_CHECKED)
+  lastCheckedAt  DateTime?
+  version        PostVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, key])
+  @@index([checkEnabled, lastCheckedAt])
+}
+
+model Tag {
+  id    String    @id @default(uuid()) @db.Uuid
+  name  String    @unique
+  slug  String    @unique
+  posts PostTag[]
+}
+
+model PostTag {
+  postId String @db.Uuid
+  tagId  String @db.Uuid
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@index([tagId])
 }

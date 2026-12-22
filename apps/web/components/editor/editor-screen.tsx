@@ -1,51 +1,113 @@
 "use client";
 
-import {
-  BoldIcon,
-  CodeIcon,
-  HeadingIcon,
-  ImageIcon,
-  ItalicIcon,
-  LinkIcon,
-  PlayIcon,
-} from "lucide-react";
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { EditorView } from "@codemirror/view";
+import { TITLE_MAX, type EditablePost, type UpdatePostInput } from "@devproof/shared";
+import { cn } from "cn";
+import { HistoryIcon } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { MarkdownInput } from "@/components/editor/markdown-input";
 import { PublishDialog } from "@/components/editor/publish-dialog";
-import { NotReadyButton } from "@/components/not-ready-button";
+import { Toolbar } from "@/components/editor/toolbar";
+import { Markdown } from "@/components/post/markdown";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { api } from "@/lib/api";
+import { createAutosave, type SaveStatus } from "@/lib/autosave";
+import { postTitle } from "@/lib/posts";
 
-const tools = [
-  { label: "Heading", Icon: HeadingIcon },
-  { label: "Bold", Icon: BoldIcon },
-  { label: "Italic", Icon: ItalicIcon },
-  { label: "Link", Icon: LinkIcon },
-  { label: "Code", Icon: CodeIcon },
-  { label: "Image", Icon: ImageIcon },
-];
+const STATUS_TEXT = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
+const SAVE_TEXT: Record<SaveStatus, string> = {
+  saved: "Saved",
+  unsaved: "Not saved yet",
+  saving: "Saving",
+  failed: "Save failed",
+};
 
-interface EditorScreenProps {
-  title: string;
-  excerpt: string;
-  tags: string[];
-  markdown: string;
-  /** Rendered on the server and passed in, because code highlighting runs there. */
-  preview: ReactNode;
-}
-
-export function EditorScreen({ title, excerpt, tags, markdown, preview }: EditorScreenProps) {
+export function EditorScreen({ initialPost }: { initialPost: EditablePost }) {
+  // The draft on the screen. It can be newer than the one on the server.
+  const [post, setPost] = useState(initialPost);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   // Small screens show one side at a time. Large screens always show both.
   const [view, setView] = useState<"write" | "preview">("write");
+  const editor = useRef<EditorView | null>(null);
+
+  const [autosave] = useState(() =>
+    createAutosave<UpdatePostInput>({
+      save: (body) => api(`/posts/${initialPost.id}`, { method: "PATCH", body }),
+      onStatus: setSaveStatus,
+    }),
+  );
+
+  // The browser asks before it closes, reloads or leaves the page. The editor is opened and left
+  // with full page loads (a, not Link), so this also covers our own links and the Back button.
+  useEffect(() => {
+    if (saveStatus === "saved") return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // If the author stays, the work is already on its way.
+      void autosave.flush();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [saveStatus, autosave]);
+
+  function change(changes: UpdatePostInput) {
+    setPost((current) => ({ ...current, ...changes }));
+    autosave.change(changes);
+  }
+
+  // Typing stays fast on long posts, because the preview may follow a moment later.
+  const previewText = useDeferredValue(post.draftContent);
+  const preview = useMemo(() => <Markdown content={previewText} />, [previewText]);
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <header className="flex flex-wrap items-center gap-x-2 border-b-3 border-foreground px-5 py-2.5 sm:px-8">
-        <Link href="/" className="flex min-h-11 items-center font-heading text-xl font-bold">
-          DevProof
-        </Link>
-        <p className="mr-auto ml-3 font-heading text-sm text-muted-foreground">Draft</p>
-        <ThemeSwitch />
-        <PublishDialog excerpt={excerpt} tags={tags} />
+      {/* Sticky, so "Save failed" stays in view on phones, where the whole page scrolls. */}
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-2 border-b-3 border-foreground bg-background px-5 py-2.5 sm:px-8">
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- see beforeunload above */}
+        <a href="/editor" className="flex min-h-11 items-center font-heading text-xl font-bold">
+          <span className="sr-only">Your posts, </span>DevProof
+        </a>
+        <p className="ml-3 font-heading text-sm text-muted-foreground">
+          {STATUS_TEXT[post.status]}
+        </p>
+        <p
+          role="status"
+          className={cn(
+            "border-l pl-2 font-heading text-sm",
+            saveStatus === "failed" ? "text-broken" : "text-muted-foreground",
+          )}
+        >
+          {SAVE_TEXT[saveStatus]}
+        </p>
+        {/* One group, so the buttons move to a second row together on small phones. */}
+        <div className="ml-auto flex items-center gap-x-2">
+          {saveStatus === "failed" && (
+            <Button variant="outline" onClick={() => void autosave.flush()}>
+              Save again
+            </Button>
+          )}
+          {post.publishedVersion !== null && (
+            <a
+              href={`/editor/${post.id}/history`}
+              aria-label="Version history"
+              title="Version history"
+              className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}
+            >
+              <HistoryIcon aria-hidden />
+            </a>
+          )}
+          <ThemeSwitch />
+          <PublishDialog
+            post={post}
+            onChange={change}
+            onSave={autosave.flush}
+            // Only the publish fields. The author may have typed more in the meantime.
+            onPublished={({ status, slug, publishedAt, publishedVersion }) =>
+              setPost((current) => ({ ...current, status, slug, publishedAt, publishedVersion }))
+            }
+          />
+        </div>
       </header>
 
       <main
@@ -65,60 +127,47 @@ export function EditorScreen({ title, excerpt, tags, markdown, preview }: Editor
 
         <section
           aria-label="Write"
-          className={`flex min-h-0 flex-1 flex-col lg:flex lg:border-r ${view === "write" ? "" : "hidden"}`}
+          className={`flex min-h-0 min-w-0 flex-1 flex-col lg:flex lg:border-r ${view === "write" ? "" : "hidden"}`}
         >
           <label htmlFor="title" className="sr-only">
             Title
           </label>
           <textarea
             id="title"
-            readOnly
             rows={1}
-            defaultValue={title}
-            className="field-sizing-content w-full resize-none bg-transparent px-5 pt-6 pb-3 font-heading text-2xl font-bold tracking-tight -outline-offset-2 sm:px-8 lg:text-3xl"
+            maxLength={TITLE_MAX}
+            placeholder="Post title"
+            value={post.title}
+            // A title is one line. A pasted line break becomes a space.
+            onChange={(event) => change({ title: event.target.value.replace(/\s/g, " ") })}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              editor.current?.focus();
+            }}
+            className="field-sizing-content w-full resize-none bg-transparent px-5 pt-6 pb-3 font-heading text-2xl font-bold tracking-tight -outline-offset-2 placeholder:text-muted-foreground sm:px-8 lg:text-3xl"
           />
-          <div
-            role="group"
-            aria-label="Formatting"
-            className="flex flex-wrap items-center border-y px-2.5 py-1 sm:px-5.5"
-          >
-            {tools.map(({ label, Icon }) => (
-              <NotReadyButton
-                key={label}
-                variant="ghost"
-                size="icon"
-                aria-label={label}
-                title={label}
-              >
-                <Icon aria-hidden />
-              </NotReadyButton>
-            ))}
-            <NotReadyButton variant="ghost" className="px-3">
-              <PlayIcon aria-hidden />
-              Runnable code
-            </NotReadyButton>
-          </div>
-          <label htmlFor="markdown" className="sr-only">
-            Post in Markdown
-          </label>
-          <textarea
-            id="markdown"
-            readOnly
-            defaultValue={markdown}
-            spellCheck={false}
-            className="min-h-[60dvh] w-full flex-1 resize-none bg-transparent px-5 py-5 font-mono text-sm -outline-offset-2 sm:px-8 lg:min-h-0"
+          <Toolbar viewRef={editor} />
+          <MarkdownInput
+            initialValue={initialPost.draftContent}
+            onChange={(draftContent) => change({ draftContent })}
+            viewRef={editor}
           />
         </section>
 
         <section
           aria-label="Preview"
           tabIndex={0}
-          className={`min-h-0 flex-1 overflow-y-auto px-5 py-6 -outline-offset-2 sm:px-8 lg:block ${view === "preview" ? "" : "hidden"}`}
+          className={`min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-6 -outline-offset-2 sm:px-8 lg:block ${view === "preview" ? "" : "hidden"}`}
         >
-          <p className="mb-6 text-3xl leading-tight font-bold font-heading tracking-tight text-balance">
-            {title}
+          <p className="mb-6 font-heading text-3xl leading-tight font-bold tracking-tight text-balance break-words">
+            {postTitle(post.title)}
           </p>
-          {preview}
+          {previewText.trim() ? (
+            preview
+          ) : (
+            <p className="text-muted-foreground">Your post appears here while you write.</p>
+          )}
         </section>
       </main>
     </div>

@@ -45,6 +45,8 @@ Post text stays inside `max-w-prose`, which gives 60 to 75 characters per line.
 
 The accent is never used for a status. Status colors are never used for decoration.
 
+The version diff uses `working` at 15% behind added lines and `broken` at 15% behind removed lines. A plus or minus sign and a hidden label say the same thing without color.
+
 ## Space, radius and shadow
 
 - Spacing uses the Tailwind 4px scale. Sections are 32px apart on phones and 48px on desktop.

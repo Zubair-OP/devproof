@@ -4,6 +4,7 @@ import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createLogger } from "../src/lib/logger.js";
 import { createPrisma } from "../src/lib/prisma.js";
+import { createStorage } from "../src/lib/storage.js";
 import { requiredEnv } from "./helpers/env.js";
 
 const env = loadEnv({ ...requiredEnv, NODE_ENV: "test", WEB_ORIGIN: "http://localhost:3000" });
@@ -12,6 +13,7 @@ const app = createApp({
   logger: createLogger(env),
   // No route in this file needs the database or a login.
   prisma: createPrisma(env.DATABASE_URL),
+  storage: createStorage(env),
   verifyToken: async () => null,
 });
 

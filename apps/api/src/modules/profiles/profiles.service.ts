@@ -1,8 +1,8 @@
-import { randomBytes } from "node:crypto";
 import { DISPLAY_NAME_MAX, type UpdateProfileInput } from "@devproof/shared";
 import { Prisma as PrismaErrors, type Profile } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/app-error.js";
 import type { Prisma } from "../../lib/prisma.js";
+import { slugify, withRandomEnd } from "../../lib/slug.js";
 import type { TokenUser } from "../../lib/token-verifier.js";
 
 /** Our signup form sends display_name. Google sends full_name. */
@@ -17,14 +17,7 @@ function firstDisplayName(metadata: TokenUser["metadata"]): string {
 
 /** Example: "Sana Malik" becomes "sana-malik-4f9c1a". The email is never used, it is private. */
 function firstUsername(displayName: string): string {
-  const base = displayName
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .slice(0, 20)
-    .replace(/^-+|-+$/g, "");
-  return `${base || "member"}-${randomBytes(3).toString("hex")}`;
+  return withRandomEnd(slugify(displayName, 20) || "member");
 }
 
 export function createProfileService(prisma: Prisma) {

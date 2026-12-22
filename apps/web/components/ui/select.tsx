@@ -10,12 +10,17 @@ interface SelectProps {
   options: { value: string; label: string }[];
   defaultValue?: string;
   placeholder?: string;
+  onValueChange?: (value: string) => void;
 }
 
 /** One choice from a short list. The label above it should be connected with `id`. */
-export function Select({ id, options, defaultValue, placeholder }: SelectProps) {
+export function Select({ id, options, defaultValue, placeholder, onValueChange }: SelectProps) {
   return (
-    <SelectPrimitive.Root items={options} defaultValue={defaultValue}>
+    <SelectPrimitive.Root
+      items={options}
+      defaultValue={defaultValue}
+      onValueChange={(value) => value !== null && onValueChange?.(value)}
+    >
       <SelectPrimitive.Trigger
         id={id}
         className={cn(fieldStyles, "flex h-11 items-center justify-between gap-3 text-left")}

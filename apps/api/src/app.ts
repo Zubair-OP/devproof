@@ -5,23 +5,29 @@ import { pinoHttp } from "pino-http";
 import type { Logger } from "pino";
 import type { Env } from "./config/env.js";
 import type { Prisma } from "./lib/prisma.js";
+import type { Storage } from "./lib/storage.js";
 import type { VerifyToken } from "./lib/token-verifier.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
+import { createMyPostsRouter, createPostsRouter } from "./modules/posts/posts.routes.js";
+import { createPostService } from "./modules/posts/posts.service.js";
 import { createMeRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileService } from "./modules/profiles/profiles.service.js";
+import { createUploadsRouter } from "./modules/uploads/uploads.routes.js";
 
 interface AppDependencies {
   env: Env;
   logger: Logger;
   prisma: Prisma;
+  storage: Storage;
   verifyToken: VerifyToken;
 }
 
 /** Builds the app without opening a port, so tests can use it directly. */
-export function createApp({ env, logger, prisma, verifyToken }: AppDependencies): Express {
+export function createApp({ env, logger, prisma, storage, verifyToken }: AppDependencies): Express {
   const profiles = createProfileService(prisma);
+  const posts = createPostService(prisma, storage);
   const authenticate = createAuthenticate(verifyToken, profiles);
   const app = express();
 
@@ -36,7 +42,10 @@ export function createApp({ env, logger, prisma, verifyToken }: AppDependencies)
     res.json({ status: "ok" });
   });
 
+  app.use("/api/v1/me/posts", createMyPostsRouter(authenticate, posts));
   app.use("/api/v1/me", createMeRouter(authenticate, profiles));
+  app.use("/api/v1/posts", createPostsRouter(authenticate, posts));
+  app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage));
 
   app.use(notFound);
   app.use(errorHandler);

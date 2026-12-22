@@ -1,6 +1,6 @@
 import { updateProfileSchema } from "@devproof/shared";
 import { Router, type RequestHandler } from "express";
-import { validateBody } from "../../middleware/validate-body.js";
+import { validateBody } from "../../middleware/validate.js";
 import { createProfileController } from "./profiles.controller.js";
 import type { ProfileService } from "./profiles.service.js";
 

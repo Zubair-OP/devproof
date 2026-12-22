@@ -15,15 +15,24 @@ interface TokenOptions {
   key?: KeyObject;
 }
 
+const SIGN_PATH = "/storage/v1/object/upload/sign/";
+
 /**
  * Serves public keys like Supabase Auth and signs tokens with the matching private key.
- * The real getClaims code runs against it, so the tests need no Supabase project.
+ * It also signs upload links like Supabase Storage, but only for the secret key.
+ * The real Supabase client runs against it, so the tests need no Supabase project.
  */
 export async function startFakeSupabase() {
   const keys = newKeys();
   const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: KEY_ID, alg: "ES256" };
 
   const server = createServer((req, res) => {
+    if (req.url?.startsWith(SIGN_PATH) && req.headers.apikey === "sb_secret_test") {
+      const path = req.url.slice(SIGN_PATH.length);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ url: `/object/upload/sign/${path}?token=test-token` }));
+      return;
+    }
     const isKeys = req.url?.endsWith("/.well-known/jwks.json");
     res.writeHead(isKeys ? 200 : 403, { "Content-Type": "application/json" });
     res.end(JSON.stringify(isKeys ? { keys: [jwk] } : { code: 403, error_code: "bad_jwt" }));

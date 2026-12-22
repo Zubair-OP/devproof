@@ -16,6 +16,7 @@
     "test": "vitest run",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "setup-storage": "tsx --env-file-if-exists=.env scripts/setup-storage.ts",
     "make-admin": "tsx --env-file-if-exists=.env scripts/make-admin.ts"
   },
   "dependencies": {

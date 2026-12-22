@@ -279,22 +279,6 @@ export function readingMinutes(post: Post): number {
   return Math.max(1, Math.round(words / 200));
 }
 
-/** Writes the blocks in the Markdown format from section 8 of the build plan. */
-export function toMarkdown(blocks: Block[]): string {
-  return blocks
-    .map((block) => {
-      if (block.type === "heading") return `## ${block.text}`;
-      if (block.type === "text") return block.text;
-      const packages = block.packages ? ` packages=${block.packages.join(",")}` : "";
-      const run = block.snippet ? ` run name=${block.name}${packages}` : "";
-      const output = block.output
-        ? `\n\n\`\`\`output for=${block.name}\n${block.output}\n\`\`\``
-        : "";
-      return `\`\`\`js${run}\n${block.code}\n\`\`\`${output}`;
-    })
-    .join("\n\n");
-}
-
 function getSnippets(post: Post) {
   return post.blocks.flatMap((block) =>
     block.type === "code" && block.snippet ? [block.snippet] : [],

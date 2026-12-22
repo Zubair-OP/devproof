@@ -2,43 +2,22 @@ import { randomUUID } from "node:crypto";
 import express from "express";
 import { pinoHttp } from "pino-http";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
-import { loadEnv } from "../src/config/env.js";
-import { createLogger } from "../src/lib/logger.js";
-import { createPrisma } from "../src/lib/prisma.js";
 import { createTokenVerifier } from "../src/lib/token-verifier.js";
 import { createAuthenticate } from "../src/middleware/authenticate.js";
 import { errorHandler } from "../src/middleware/error-handler.js";
-import { requireOwner, requireRole } from "../src/middleware/permissions.js";
+import { requireRole } from "../src/middleware/permissions.js";
 import { createProfileService } from "../src/modules/profiles/profiles.service.js";
-import { requiredEnv } from "./helpers/env.js";
-import { startFakeSupabase } from "./helpers/fake-supabase.js";
+import { bearer, startTestApp } from "./helpers/test-app.js";
 
-const prisma = createPrisma(inject("databaseUrl"));
-const supabase = await startFakeSupabase();
-const env = loadEnv({ ...requiredEnv, NODE_ENV: "test", SUPABASE_URL: supabase.url });
-const logger = createLogger(env);
-const verifyToken = createTokenVerifier(env);
-const app = createApp({ env, logger, prisma, verifyToken });
+const test = await startTestApp();
+const { app, env, logger, login, prisma, supabase, verifyToken } = test;
 
-const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-
-/** Creates a logged in user with the given role. */
-async function login(role: "READER" | "AUTHOR" | "ADMIN" = "READER", isBanned = false) {
-  const id = randomUUID();
-  await prisma.profile.create({
-    data: { id, username: `user-${id.slice(0, 8)}`, displayName: "Test User", role, isBanned },
-  });
-  return { id, headers: bearer(supabase.token({ userId: id })) };
-}
 const roleOf = async (id: string) =>
   (await prisma.profile.findUniqueOrThrow({ where: { id } })).role;
 
-afterAll(async () => {
-  await prisma.$disconnect();
-  await supabase.stop();
-});
+afterAll(test.stop);
 
 describe("tokens", () => {
   it.each([
@@ -68,7 +47,7 @@ describe("tokens", () => {
 
   it("returns 503, not 401, when Supabase cannot be reached", async () => {
     const offline = createTokenVerifier({ ...env, SUPABASE_URL: "http://127.0.0.1:1" });
-    const offlineApp = createApp({ env, logger, prisma, verifyToken: offline });
+    const offlineApp = createApp({ ...test, verifyToken: offline });
     const token = supabase.token({ keyId: "not-cached" });
     const res = await request(offlineApp).get("/api/v1/me").set(bearer(token));
     expect(res.status).toBe(503);
@@ -195,50 +174,25 @@ describe("banned users", () => {
   });
 });
 
-// Real author routes come in Phase 3. These small routes test the middleware until then.
-describe("roles and ownership", () => {
+// posts.test.ts checks roles and ownership on the real routes. The first admin route comes in
+// Phase 8, so a small route tests the admin check until then.
+describe("admin role", () => {
   const guarded = express();
-  let owner: Awaited<ReturnType<typeof login>>;
 
-  beforeAll(async () => {
-    owner = await login("AUTHOR");
+  beforeAll(() => {
     guarded.use(pinoHttp({ logger }));
     guarded.use(createAuthenticate(verifyToken, createProfileService(prisma)));
-    guarded.get("/author", requireRole("AUTHOR"), (_req, res) => void res.sendStatus(200));
     guarded.get("/admin", requireRole("ADMIN"), (_req, res) => void res.sendStatus(200));
-    const findOwner = async (id: unknown) => (id === "missing" ? null : owner.id);
-    guarded.get(
-      "/owner/:id",
-      requireOwner((req) => findOwner(req.params.id)),
-      (_req, res) => void res.sendStatus(200),
-    );
-    guarded.get(
-      "/owner-or-admin/:id",
-      requireOwner((req) => findOwner(req.params.id), { allowAdmin: true }),
-      (_req, res) => void res.sendStatus(200),
-    );
     guarded.use(errorHandler);
   });
 
   it.each([
-    ["READER", "/author", 403],
-    ["AUTHOR", "/author", 200],
-    ["ADMIN", "/author", 200],
-    ["READER", "/admin", 403],
-    ["AUTHOR", "/admin", 403],
-    ["ADMIN", "/admin", 200],
-    ["AUTHOR", "/owner/1", 403],
-    ["ADMIN", "/owner/1", 403],
-    ["AUTHOR", "/owner-or-admin/1", 403],
-    ["ADMIN", "/owner-or-admin/1", 200],
-    ["ADMIN", "/owner-or-admin/missing", 404],
-  ] as const)("%s on %s gets %i", async (role, path, status) => {
+    ["READER", 403],
+    ["AUTHOR", 403],
+    ["ADMIN", 200],
+  ] as const)("%s gets %i", async (role, status) => {
     const user = await login(role);
-    expect((await request(guarded).get(path).set(user.headers)).status).toBe(status);
-  });
-
-  it("lets the owner in", async () => {
-    expect((await request(guarded).get("/owner/1").set(owner.headers)).status).toBe(200);
+    expect((await request(guarded).get("/admin").set(user.headers)).status).toBe(status);
   });
 });
 

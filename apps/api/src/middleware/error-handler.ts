@@ -31,6 +31,9 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
     known = new AppError(500, "INTERNAL_ERROR", "Something went wrong. Please try again.");
   }
 
+  // For example Supabase is down. The user gets a clear message and we get the reason.
+  if (known.cause) req.log.error({ err: known.cause }, known.message);
+
   const body: ApiErrorBody = { error: { code: known.code, message: known.message } };
   res.status(known.status).json(body);
 };

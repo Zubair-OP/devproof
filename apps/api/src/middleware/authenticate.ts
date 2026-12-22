@@ -30,6 +30,11 @@ export function createAuthenticate(
   };
 }
 
+/** Lets visitors through without a profile. A token that is sent must still be valid. */
+export function allowVisitors(authenticate: RequestHandler): RequestHandler {
+  return (req, res, next) => (req.headers.authorization ? authenticate(req, res, next) : next());
+}
+
 /** The logged in user. Only works on routes behind authenticate. */
 export function currentProfile(res: Response): Profile {
   const profile = res.locals.profile as Profile | undefined;
