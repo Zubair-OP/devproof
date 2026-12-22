@@ -27,7 +27,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 
 - [x] Phase 0: Project setup
 - [x] Phase 1: UI research and design system
-- [ ] Phase 2: Database and auth
+- [x] Phase 2: Database and auth
 - [ ] Phase 3: Posts, editor and versions
 - [ ] Phase 4: Public pages, basic SEO and first deploy
 - [ ] Phase 5: Runnable code
@@ -577,11 +577,11 @@ Show me **2 different design directions** with colors, fonts, layout idea and a 
 - Add Google login only after email login works.
 
 **Done when**
-- [ ] Signup creates exactly one profile, even with two requests at the same time.
-- [ ] Missing, invalid and expired tokens return 401.
-- [ ] A Reader gets 403 on Author routes.
-- [ ] A user cannot change their own role to Admin.
-- [ ] The database cannot be read using the publishable key.
+- [x] Signup creates exactly one profile, even with two requests at the same time.
+- [x] Missing, invalid and expired tokens return 401.
+- [x] A Reader gets 403 on Author routes.
+- [x] A user cannot change their own role to Admin.
+- [x] The database cannot be read using the publishable key.
 
 ## Phase 3: Posts, editor and versions
 

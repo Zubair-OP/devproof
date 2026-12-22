@@ -9,6 +9,9 @@ const envSchema = z
       .url({ protocol: /^https?$/ })
       .transform((value) => new URL(value).origin)
       .optional(),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    SUPABASE_URL: z.url({ protocol: /^https?$/ }),
+    SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   })
   .transform((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.WEB_ORIGIN) {

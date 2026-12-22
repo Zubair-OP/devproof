@@ -1,7 +1,9 @@
 import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
 import Link from "next/link";
+import { AccountMenu } from "@/components/account/account-menu";
 import { NotReadyButton } from "@/components/not-ready-button";
+import { StartWriting } from "@/components/start-writing";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -19,10 +21,8 @@ export function SiteHeader() {
           <SearchIcon aria-hidden />
         </NotReadyButton>
         <ThemeSwitch />
-        <NotReadyButton variant="ghost">Log in</NotReadyButton>
-        <Link href="/editor" className={cn(buttonVariants(), "ml-2 hidden sm:inline-flex")}>
-          Start writing
-        </Link>
+        <AccountMenu />
+        <StartWriting className={cn(buttonVariants(), "ml-2 hidden sm:inline-flex")} />
       </div>
     </header>
   );

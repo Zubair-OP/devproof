@@ -1,0 +1,30 @@
+// Each phase adds the tables it needs. README section 7 has the full schema.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  READER
+  AUTHOR
+  ADMIN
+}
+
+model Profile {
+  id          String   @id @db.Uuid // same ID as the Supabase Auth user
+  username    String   @unique
+  displayName String
+  bio         String?
+  avatarUrl   String?
+  role        Role     @default(READER)
+  isBanned    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

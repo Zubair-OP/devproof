@@ -3,9 +3,17 @@ import { describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { loadEnv } from "../src/config/env.js";
 import { createLogger } from "../src/lib/logger.js";
+import { createPrisma } from "../src/lib/prisma.js";
+import { requiredEnv } from "./helpers/env.js";
 
-const env = loadEnv({ NODE_ENV: "test", WEB_ORIGIN: "http://localhost:3000" });
-const app = createApp(env, createLogger(env));
+const env = loadEnv({ ...requiredEnv, NODE_ENV: "test", WEB_ORIGIN: "http://localhost:3000" });
+const app = createApp({
+  env,
+  logger: createLogger(env),
+  // No route in this file needs the database or a login.
+  prisma: createPrisma(env.DATABASE_URL),
+  verifyToken: async () => null,
+});
 
 describe("health", () => {
   it("returns 200", async () => {
