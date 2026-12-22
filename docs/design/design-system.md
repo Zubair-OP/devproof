@@ -1,0 +1,79 @@
+# Design system: Workshop Manual
+
+Chosen on 22 December 2026. The idea is a printed repair manual: strong headings, calm reading text, thick rules between sections, and an inspection stamp on every tested code block.
+
+The values live in `apps/web/app/globals.css`. Components use token names only, never raw colors.
+
+## Fonts
+
+| Font                | Token          | Used for                                     |
+| ------------------- | -------------- | -------------------------------------------- |
+| Bricolage Grotesque | `font-heading` | Headings, buttons, labels, navigation        |
+| Source Serif 4      | `font-sans`    | Reading text. This is the default font       |
+| JetBrains Mono      | `font-mono`    | Code, file names and tags. Ligatures are off |
+
+## Type scale
+
+| Token       | Size | Used for                     |
+| ----------- | ---- | ---------------------------- |
+| `text-xs`   | 14px | Badge details                |
+| `text-sm`   | 15px | Code, dates, helper text     |
+| `text-base` | 18px | Post text, inputs            |
+| `text-lg`   | 20px | Excerpt, intro line          |
+| `text-xl`   | 23px | Logo, small headings         |
+| `text-2xl`  | 26px | Post card titles, h2 in post |
+| `text-3xl`  | 34px | Page title on phones         |
+| `text-4xl`  | 54px | Page title on desktop        |
+
+Post text stays inside `max-w-prose`, which gives 60 to 75 characters per line.
+
+## Colors
+
+| Token              | Light     | Dark      | Used for                          |
+| ------------------ | --------- | --------- | --------------------------------- |
+| `background`       | `#F4F6F1` | `#141814` | Page                              |
+| `muted`            | `#E7EBE3` | `#1E241F` | Code blocks, hover, skeleton      |
+| `popover`          | `#FBFCF9` | `#1E241F` | Dialog, select list, toast        |
+| `foreground`       | `#1B211C` | `#E8ECE4` | Text and thick rules              |
+| `muted-foreground` | `#566057` | `#9FAA9F` | Dates, tags, helper text          |
+| `border`           | `#BFC8BC` | `#38423A` | Thin rules                        |
+| `input`            | `#788378` | `#75817A` | Borders of form fields            |
+| `primary`          | `#A33A0B` | `#FF9C66` | The one accent: actions and links |
+| `working`          | `#1C6638` | `#7CCB92` | Working badge                     |
+| `broken`           | `#A81E3B` | `#FF8FA3` | Broken badge, errors              |
+| `unchecked`        | `#5A635B` | `#A7B0A6` | Not checked badge                 |
+
+The accent is never used for a status. Status colors are never used for decoration.
+
+## Space, radius and shadow
+
+- Spacing uses the Tailwind 4px scale. Sections are 32px apart on phones and 48px on desktop.
+- `max-w-page` is 1056px, for the header and page content.
+- Corners are nearly square: 2px for controls, 3px for the badge, 4px for popups.
+- Only things that float above the page have a shadow: dialog, select list and toast.
+- A 3px rule in the text color separates main parts. A 1px rule separates items.
+
+## Verification badge
+
+The signature element. It looks like an inspection stamp: an icon cell and a text cell inside a 2px frame.
+
+| Status      | Icon  | Frame                   |
+| ----------- | ----- | ----------------------- |
+| Working     | Check | Solid, filled icon cell |
+| Broken      | Cross | Solid, filled icon cell |
+| Not checked | Dash  | Dashed, empty icon cell |
+
+Icon, word and frame all change, so the badge never depends on color alone. It shows the real time of the last check and never says "checked today".
+
+## States
+
+- Loading: skeleton in the same shape as the content.
+- Empty: one sentence about what is missing and one action.
+- Error: what went wrong and how to try again, near the place where it happened.
+- Success: a short toast.
+
+## Interaction
+
+- Every control is at least 44px high. Small buttons inside code blocks are 36px.
+- Focus is a 2px accent outline with a gap.
+- Color changes take 120ms. Popups fade in 120ms. Nothing moves when the user asks for reduced motion.

@@ -26,7 +26,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 ## 2. Progress
 
 - [x] Phase 0: Project setup
-- [ ] Phase 1: UI research and design system
+- [x] Phase 1: UI research and design system
 - [ ] Phase 2: Database and auth
 - [ ] Phase 3: Posts, editor and versions
 - [ ] Phase 4: Public pages, basic SEO and first deploy
@@ -557,9 +557,9 @@ Show me **2 different design directions** with colors, fonts, layout idea and a 
 - Build static versions of the home, post and editor screens with realistic sample content.
 
 **Done when**
-- [ ] I approved the direction.
-- [ ] The 3 screens look right at 360px, 768px and 1280px in light and dark mode.
-- [ ] Keyboard navigation and contrast are checked.
+- [x] I approved the direction.
+- [x] The 3 screens look right at 360px, 768px and 1280px in light and dark mode.
+- [x] Keyboard navigation and contrast are checked.
 
 ## Phase 2: Database and auth
 
