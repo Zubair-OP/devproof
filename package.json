@@ -1,0 +1,37 @@
+{
+  "name": "devproof",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "workspaces": [
+    "packages/shared",
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @devproof/shared",
+    "predev": "npm run build:shared",
+    "dev": "concurrently --kill-others --names shared,api,web --prefix-colors gray,green,blue \"npm run dev -w @devproof/shared\" \"npm run dev -w @devproof/api\" \"npm run dev -w @devproof/web\"",
+    "build": "npm run build -w @devproof/shared && npm run build -w @devproof/api && npm run build -w @devproof/web",
+    "lint": "eslint . && npm run lint -w @devproof/web",
+    "pretypecheck": "npm run build:shared",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "pretest": "npm run build:shared",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

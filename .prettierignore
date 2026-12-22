@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+coverage
+generated
+package-lock.json
+next-env.d.ts
+# The build plan and project rules are written by hand
+/README.md
+/CLAUDE.md
