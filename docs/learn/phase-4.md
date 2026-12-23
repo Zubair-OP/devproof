@@ -26,6 +26,13 @@
 - **Heading levels:** post ka title `h1` hai. Author `#` ya `###` se shuru kare, to bhi page par levels `h2`, `h3` hi bante hain, beech mein koi level nahi chhootta.
 - **robots.txt kuch block nahi karta:** private pages par `noindex` likha hai. Google use tabhi padh sakta hai jab page khol sake.
 
+## Live test ka nateeja
+
+- Web: https://devproof-lime.vercel.app aur API: https://devproof-api-ywb7.onrender.com
+- PageSpeed Insights (mobile) par post page: Performance, Accessibility, Best Practices aur SEO, charon 100.
+- Laptop par wahi page Performance 78 se 80 aaya, kyunki laptop battery par tha aur CPU aadhi speed par thi. Lighthouse ka score naapne wali machine par bhi depend karta hai, isliye report mein "benchmark index" zaroor dekho.
+- Archive ke baad API turant 404 deti hai. Page 60 second tak cache se khulta hai, uske baad pehle visitor ko ek baar purana milta hai, phir 404.
+
 ## 3 sabse important files
 
 1. `apps/web/lib/public-api.ts`: server se API ko call, 60 second ka cache, aur 404 ko `null` banana.

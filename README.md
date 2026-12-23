@@ -29,7 +29,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [x] Phase 1: UI research and design system
 - [x] Phase 2: Database and auth
 - [x] Phase 3: Posts, editor and versions
-- [ ] Phase 4: Public pages, basic SEO and first deploy
+- [x] Phase 4: Public pages, basic SEO and first deploy
 - [ ] Phase 5: Runnable code
 - [ ] Phase 6: Daily verification
 - [ ] Phase 7: Community features and search
@@ -630,9 +630,9 @@ Advanced SEO comes later. Do not build it now.
 - Deploy web to Vercel and the API to Render. Guide me step by step and let me enter all secrets myself.
 
 **Done when**
-- [ ] The post content is visible in the page source without JavaScript.
-- [ ] Draft and archived posts return 404 to the public.
-- [ ] Lighthouse on the live post page: SEO 95+, Accessibility 95+, Performance 85+.
+- [x] The post content is visible in the page source without JavaScript.
+- [x] Draft and archived posts return 404 to the public.
+- [x] Lighthouse on the live post page: SEO 95+, Accessibility 95+, Performance 85+.
 
 ## Phase 5: Runnable code
 
