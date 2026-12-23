@@ -1,10 +1,8 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { LogOutIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -15,8 +13,6 @@ import { useMe } from "@/lib/use-me";
 
 /** Shows "Log in" to visitors, and the settings link and log out button to users. */
 export function AccountMenu() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const { data: me, isPending, isError } = useMe();
 
   if (isPending) return <Skeleton className="h-11 w-20" />;
@@ -36,8 +32,9 @@ export function AccountMenu() {
       toast.error(authMessage(error));
       return;
     }
-    queryClient.setQueryData(["me"], null);
-    router.push("/");
+    // A full page load clears the pages and data kept in memory. Without it, the next person on
+    // this computer could open the editor and see this user's posts.
+    window.location.assign("/");
   }
 
   return (
