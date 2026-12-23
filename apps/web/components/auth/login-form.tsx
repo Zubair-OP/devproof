@@ -1,9 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -21,14 +19,15 @@ const RETURN_ERRORS = new Map<unknown, string>([
 ]);
 
 export function LoginForm({ next, returnError }: { next: string; returnError: unknown }) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
-  const { errors, isSubmitting, isSubmitted } = formState;
+  const { errors, isSubmitting, isSubmitted, isSubmitSuccessful } = formState;
+
+  // Stays true until the next page has loaded. An error makes isSubmitSuccessful false.
+  const isLoggingIn = isSubmitting || isSubmitSuccessful;
 
   const logIn = handleSubmit(async (values) => {
     const { error } = await createClient().auth.signInWithPassword(values);
@@ -37,8 +36,9 @@ export function LoginForm({ next, returnError }: { next: string; returnError: un
       setError("root", { message: authMessage(error) });
       return;
     }
-    await queryClient.resetQueries({ queryKey: ["me"] });
-    router.replace(next);
+    // A full page load, because the router remembers pages from before the login. For the editor
+    // that is the redirect to this page, so router.replace would stay here.
+    window.location.replace(next);
   });
 
   async function sendAgain(email: string) {
@@ -73,8 +73,8 @@ export function LoginForm({ next, returnError }: { next: string; returnError: un
         error={errors.password?.message}
         {...register("password")}
       />
-      <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Logging in" : "Log in"}
+      <Button type="submit" disabled={isLoggingIn}>
+        {isLoggingIn ? "Logging in" : "Log in"}
       </Button>
       <p>
         <Link href="/forgot-password" className={textLink}>
