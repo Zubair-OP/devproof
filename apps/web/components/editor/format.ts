@@ -34,6 +34,17 @@ export const insertCode: Action = (view) => {
   return replaceWithBlock(view, `\`\`\`js\n${text}\n\`\`\``, 6, text.length);
 };
 
+/** Adds a block that readers can run, and selects its name, because every name is used only once. */
+export const insertRunnable: Action = (view) => {
+  const { from, to } = view.state.selection.main;
+  const code = view.state.sliceDoc(from, to) || 'console.log("Hello");';
+  const usedNames = new Set(view.state.doc.toString().match(/(?<=\bname=)\S+/g));
+  let name = "example";
+  for (let number = 2; usedNames.has(name); number++) name = `example-${number}`;
+  const start = "```js run name=";
+  return replaceWithBlock(view, `${start}${name}\n${code}\n\`\`\``, start.length, name.length);
+};
+
 export const insertLink: Action = (view) => {
   const { from, to } = view.state.selection.main;
   const text = view.state.sliceDoc(from, to) || "link text";

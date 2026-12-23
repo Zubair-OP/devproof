@@ -7,6 +7,7 @@ import { tags } from "@lezer/highlight";
 import { minimalSetup } from "codemirror";
 import { useEffect, useRef, type RefObject } from "react";
 import { toggleWrap } from "@/components/editor/format";
+import { formatErrors } from "@/components/editor/format-errors";
 
 // Design tokens instead of fixed colors, so it fits light and dark mode.
 const theme = EditorView.theme({
@@ -65,6 +66,7 @@ export function MarkdownInput({ initialValue, onChange, viewRef }: MarkdownInput
         markdown(),
         syntaxHighlighting(colors),
         theme,
+        formatErrors,
         EditorView.lineWrapping,
         placeholder("Write your post in Markdown"),
         EditorView.contentAttributes.of({ "aria-label": "Post in Markdown", spellcheck: "true" }),

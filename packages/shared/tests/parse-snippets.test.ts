@@ -12,6 +12,7 @@ describe("valid blocks", () => {
       errors: [],
       snippets: [
         {
+          line: 3,
           name: "sum-numbers",
           code,
           packages: ["lodash"],

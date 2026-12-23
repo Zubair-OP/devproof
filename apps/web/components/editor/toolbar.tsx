@@ -15,11 +15,11 @@ import {
   insertCode,
   insertImage,
   insertLink,
+  insertRunnable,
   toggleHeading,
   toggleWrap,
 } from "@/components/editor/format";
 import { ImageButton } from "@/components/editor/image-button";
-import { NotReadyButton } from "@/components/not-ready-button";
 import { Button } from "@/components/ui/button";
 
 const tools = [
@@ -65,11 +65,10 @@ export function Toolbar({ viewRef }: { viewRef: RefObject<EditorView | null> }) 
       >
         <ImageIcon aria-hidden />
       </ImageButton>
-      {/* Phase 5 */}
-      <NotReadyButton variant="ghost" className="px-3">
+      <Button variant="ghost" className="px-3" onClick={() => run(insertRunnable)}>
         <PlayIcon aria-hidden />
         Runnable code
-      </NotReadyButton>
+      </Button>
     </div>
   );
 }

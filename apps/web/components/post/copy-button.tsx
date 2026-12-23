@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
-export function CopyButton({ text }: { text: string }) {
+/** A function gives the text at the moment of the click, for code that the reader can change. */
+export function CopyButton({ text }: { text: string | (() => string) }) {
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
@@ -15,7 +16,7 @@ export function CopyButton({ text }: { text: string }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(typeof text === "string" ? text : text());
       setIsCopied(true);
     } catch {
       toast.error("The code was not copied. Select it and copy it by hand.");

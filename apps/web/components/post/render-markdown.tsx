@@ -1,3 +1,4 @@
+import { parseSnippets, type ParsedSnippet } from "@devproof/shared";
 import Link from "next/link";
 import type { ComponentType, ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -77,10 +78,16 @@ const components: Components = {
   ),
 };
 
-export type CodeComponent = ComponentType<{ code: string; language: string }>;
+export interface CodeProps {
+  code: string;
+  language: string;
+  /** Only for a runnable block without format errors. */
+  snippet?: ParsedSnippet;
+}
+export type CodeComponent = ComponentType<CodeProps>;
 
 /** A code block is a pre with one code element inside. */
-function preWith(Code: CodeComponent): Components["pre"] {
+function preWith(Code: CodeComponent, snippets: ParsedSnippet[]): Components["pre"] {
   return function Pre({ node }) {
     const code = node?.children[0];
     if (code?.type !== "element") return null;
@@ -88,7 +95,12 @@ function preWith(Code: CodeComponent): Components["pre"] {
     const classes = code.properties.className;
     const language = Array.isArray(classes) ? String(classes[0]).replace("language-", "") : "";
     return (
-      <Code code={text?.type === "text" ? text.value.replace(/\n$/, "") : ""} language={language} />
+      <Code
+        code={text?.type === "text" ? text.value.replace(/\n$/, "") : ""}
+        language={language}
+        // Two blocks cannot start on the same line, so the line finds the right one.
+        snippet={snippets.find(({ line }) => line === node?.position?.start.line)}
+      />
     );
   };
 }
@@ -105,6 +117,7 @@ export function renderMarkdown(
   Code: CodeComponent,
 ): { body: ReactElement; headings: Heading[] } {
   const headings: Heading[] = [];
+  const { snippets } = parseSnippets(content);
   // Called as a function and not as an element, so the headings are known right away.
   const body = ReactMarkdown({
     children: content,
@@ -113,7 +126,7 @@ export function renderMarkdown(
       [rehypeSanitize, schema],
       [rehypeHeadings, headings],
     ],
-    components: { ...components, pre: preWith(Code) },
+    components: { ...components, pre: preWith(Code, snippets) },
   });
   return { body: <div className="grid grid-cols-[minmax(0,1fr)] gap-5">{body}</div>, headings };
 }

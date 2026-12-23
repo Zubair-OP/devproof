@@ -67,6 +67,15 @@ The signature element. It looks like an inspection stamp: an icon cell and a tex
 
 Icon, word and frame all change, so the badge never depends on color alone. It shows the real time of the last check and never says "checked today".
 
+## Runnable block
+
+A code block with Run, Reset and Copy in its header. Run is the only filled button and becomes Stop while the code runs.
+
+- The code is plain text from the server first. The editor takes its place at the same size, so nothing moves.
+- The console opens below a 3px rule after the first run. It always says in words what happened: Loading the sandbox, Running, Finished, Stopped, Stopped with an error, Stopped after 10 seconds, or The sandbox failed to load.
+- Errors use `broken` and start with a word such as "Error" or "TypeError".
+- Format errors in the post editor stand under their line, with a 3px `broken` rule on the left.
+
 ## States
 
 - Loading: skeleton in the same shape as the content.

@@ -5,6 +5,7 @@ import {
   insertCode,
   insertImage,
   insertLink,
+  insertRunnable,
   toggleHeading,
   toggleWrap,
 } from "@/components/editor/format";
@@ -39,6 +40,18 @@ it.each([
   ["link", insertLink, "see «this»", "see [this](«https://»)"],
   ["code in a line", insertCode, "«x»", "`«x»`"],
   ["code block", insertCode, "a «x\ny»", "a \n\n```js\n«x\ny»\n```"],
+  [
+    "runnable code",
+    insertRunnable,
+    "a\n«»",
+    'a\n```js run name=«example»\nconsole.log("Hello");\n```',
+  ],
+  [
+    "a second runnable block from a selection",
+    insertRunnable,
+    "```js run name=example\n1\n```\n«two()»",
+    "```js run name=example\n1\n```\n```js run name=«example-2»\ntwo()\n```",
+  ],
   ["image on an empty line", insertImage("u"), "a\n«»\nb", "a\n![«Describe the image»](u)\nb"],
   ["image before a heading", insertImage("u"), "«»## H", "![«Describe the image»](u)\n\n## H"],
 ])("%s", (_name, action, before, after) => {

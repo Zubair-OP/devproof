@@ -378,7 +378,15 @@ async function publishInside(
       number: (latest._max.number ?? 0) + 1,
       ...draft,
       changeNote: changeNote || null,
-      snippets: { create: snippets.map(({ name, ...snippet }) => ({ key: name, ...snippet })) },
+      snippets: {
+        create: snippets.map(({ name, code, packages, expectedOutput, checkEnabled }) => ({
+          key: name,
+          code,
+          packages,
+          expectedOutput,
+          checkEnabled,
+        })),
+      },
     },
   });
 

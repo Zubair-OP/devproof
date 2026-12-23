@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { renderMarkdown } from "@/components/post/render-markdown";
+import { renderMarkdown, type CodeProps } from "@/components/post/render-markdown";
 
 const Code = ({ code, language }: { code: string; language: string }) => (
   <pre data-language={language}>{code}</pre>
@@ -91,5 +91,21 @@ describe("headings", () => {
 
   it("leaves the footnote title out", () => {
     expect(headingsOf("## A\n\nText[^1]\n\n[^1]: Note")).toHaveLength(1);
+  });
+});
+
+describe("runnable blocks", () => {
+  const Names = ({ snippet }: CodeProps) => <pre>{snippet ? `run:${snippet.name}` : "plain"}</pre>;
+  const blocks = (content: string) =>
+    renderToStaticMarkup(renderMarkdown(content, Names).body).match(/run:[a-z]+|plain/g);
+
+  it("finds the right block, also with the same code twice and inside a list", () => {
+    const content =
+      "```js\n1\n```\n\n```js run name=a\n1\n```\n\n- x\n\n  ```js run name=b\n  1\n  ```\n\n```output for=a\n1\n```";
+    expect(blocks(content)).toEqual(["plain", "run:a", "run:b", "plain"]);
+  });
+
+  it("shows a block with a format error as plain code", () => {
+    expect(blocks("```js run\n1\n```")).toEqual(["plain"]);
   });
 });

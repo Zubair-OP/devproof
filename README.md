@@ -30,7 +30,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [x] Phase 2: Database and auth
 - [x] Phase 3: Posts, editor and versions
 - [x] Phase 4: Public pages, basic SEO and first deploy
-- [ ] Phase 5: Runnable code
+- [x] Phase 5: Runnable code
 - [ ] Phase 6: Daily verification
 - [ ] Phase 7: Community features and search
 - [ ] Phase 8: Dashboards, analytics and admin
@@ -75,7 +75,7 @@ A new user starts as Reader. The "Start writing" button makes them an Author. On
 | Forms | React Hook Form and Zod |
 | Markdown editor | CodeMirror |
 | Markdown rendering | react-markdown, remark-gfm, rehype-sanitize, Shiki |
-| Runnable code | Sandpack (`@codesandbox/sandpack-react`) |
+| Runnable code | Sandpack (`@codesandbox/sandpack-client`) with our own UI, packages from esm.sh |
 | Backend | Node.js LTS and Express |
 | Database | Supabase PostgreSQL |
 | ORM | Prisma 7 |
@@ -93,7 +93,7 @@ A new user starts as Reader. The "Start writing" button makes them an Author. On
 - **Prisma:** stay on version 7 even if a newer major version exists. Pin it. Version 7 needs a driver adapter (`@prisma/adapter-pg`), and the CLI connection URL lives in the Prisma config file, not in `schema.prisma`.
 - **Supabase keys:** use the new publishable and secret keys, not the old `anon` and `service_role` keys.
 - **Supabase connections:** the app uses the transaction pooler (port 6543). Migrations use the session pooler (port 5432).
-- **Sandpack:** confirm it works with the installed React version before building on it.
+- **Sandpack:** we use only its isolated frame. Its own Babel is too old for `?.`, `??` and top-level `await`, so the browser runs the code as a normal module and gets packages from esm.sh.
 
 ## 5. Architecture
 
@@ -646,9 +646,9 @@ Advanced SEO comes later. Do not build it now.
 - Editor button to insert a runnable block, with inline format errors.
 
 **Done when**
-- [ ] A reader can run, edit and reset code without changing the saved post.
-- [ ] A post with 5 runnable blocks still scrolls smoothly.
-- [ ] The author can test a block before publishing.
+- [x] A reader can run, edit and reset code without changing the saved post.
+- [x] A post with 5 runnable blocks still scrolls smoothly.
+- [x] The author can test a block before publishing.
 
 ## Phase 6: Daily verification
 

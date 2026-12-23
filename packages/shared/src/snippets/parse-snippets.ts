@@ -4,6 +4,8 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 // Reads runnable blocks from Markdown. The format is in README section 8.
 
 export interface ParsedSnippet {
+  /** Line of the opening fence in the Markdown text, starting at 1. */
+  line: number;
   name: string;
   code: string;
   packages: string[];
@@ -193,6 +195,7 @@ function readSnippet(block: Code): ParsedSnippet {
   if (!block.value.trim()) throw new FormatError(`The block "${name}" is empty.`);
 
   return {
+    line: block.position?.start.line ?? 1,
     name,
     code: block.value,
     packages: readPackages(options.get("packages")),

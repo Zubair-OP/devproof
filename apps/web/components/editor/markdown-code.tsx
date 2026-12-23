@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CodeFigure, codeLabel, type CodeLines } from "@/components/post/code-figure";
+import { CodeFigure, codeLabel, CodeText, type CodeLines } from "@/components/post/code-figure";
+import type { CodeProps } from "@/components/post/render-markdown";
+import { RunnableBlock } from "@/components/snippet/runnable-block";
 
 /** A code block in the preview. The text shows at once, and the colors follow with Shiki. */
-export function MarkdownCode({ code, language }: { code: string; language: string }) {
+export function MarkdownCode({ code, language, snippet }: CodeProps) {
   const [colored, setColored] = useState<{ code: string; lines: CodeLines } | null>(null);
 
   useEffect(() => {
@@ -19,11 +21,11 @@ export function MarkdownCode({ code, language }: { code: string; language: strin
     };
   }, [code, language]);
 
+  const lines = colored?.code === code ? colored.lines : null;
+  if (!snippet) return <CodeFigure code={code} label={codeLabel(language)} lines={lines} />;
   return (
-    <CodeFigure
-      code={code}
-      label={codeLabel(language)}
-      lines={colored?.code === code ? colored.lines : null}
-    />
+    <RunnableBlock name={snippet.name} code={code} packages={snippet.packages}>
+      <CodeText code={code} lines={lines} />
+    </RunnableBlock>
   );
 }

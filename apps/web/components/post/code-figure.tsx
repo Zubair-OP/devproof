@@ -25,22 +25,28 @@ export function CodeFigure({ code, label, lines }: CodeFigureProps) {
         aria-label={`Code: ${label}`}
         className="overflow-x-auto px-4.5 py-4 font-mono text-sm -outline-offset-2"
       >
-        <code>
-          {lines
-            ? lines.map((line, index) => (
-                <span key={index}>
-                  {line.map((token) => (
-                    <span key={token.offset} style={{ color: token.color }}>
-                      {token.content}
-                    </span>
-                  ))}
-                  {"\n"}
-                </span>
-              ))
-            : code}
-        </code>
+        <CodeText code={code} lines={lines} />
       </pre>
     </figure>
+  );
+}
+
+export function CodeText({ code, lines }: Pick<CodeFigureProps, "code" | "lines">) {
+  return (
+    <code>
+      {lines
+        ? lines.map((line, index) => (
+            <span key={index}>
+              {line.map((token) => (
+                <span key={token.offset} style={{ color: token.color }}>
+                  {token.content}
+                </span>
+              ))}
+              {"\n"}
+            </span>
+          ))
+        : code}
+    </code>
   );
 }
 
