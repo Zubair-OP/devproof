@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Markdown } from "@/components/post/markdown";
+import { renderMarkdown } from "@/components/post/render-markdown";
 
-const render = (content: string) => renderToStaticMarkup(<Markdown content={content} />);
+const Code = ({ code, language }: { code: string; language: string }) => (
+  <pre data-language={language}>{code}</pre>
+);
+const render = (content: string) => renderToStaticMarkup(renderMarkdown(content, Code).body);
+const headingsOf = (content: string) => renderMarkdown(content, Code).headings;
 
 describe("unsafe Markdown", () => {
   it.each([
@@ -61,5 +65,31 @@ describe("normal Markdown", () => {
     const target = /href="#(user-content-fn-1)"/.exec(html)?.[1];
     expect(target).toBeDefined();
     expect(html).toContain(`id="${target}"`);
+  });
+});
+
+describe("headings", () => {
+  it("starts at h2 and leaves no level out", () => {
+    const levels = (content: string) => headingsOf(content).map(({ level }) => level);
+    expect(levels("# A\n\n## B\n\n### C\n\n## D")).toEqual([2, 3, 4, 3]);
+    expect(levels("### A\n\n### B\n\n##### C\n\n## D")).toEqual([2, 2, 3, 2]);
+    expect(render("###### Only")).toContain("<h2");
+  });
+
+  it("gives every heading its own ID, and the page uses the same one", () => {
+    const content = "## Use `zod`\n\n## Use zod\n\n## \u062c\u0627\u0648\u0627\n\n## ???";
+    const headings = headingsOf(content);
+    expect(headings.map(({ id }) => id)).toEqual([
+      "section-use-zod",
+      "section-use-zod-2",
+      "section-\u062c\u0627\u0648\u0627",
+      "section",
+    ]);
+    expect(headings[0]?.text).toBe("Use zod");
+    for (const { id } of headings) expect(render(content)).toContain(`id="${id}"`);
+  });
+
+  it("leaves the footnote title out", () => {
+    expect(headingsOf("## A\n\nText[^1]\n\n[^1]: Note")).toHaveLength(1);
   });
 });

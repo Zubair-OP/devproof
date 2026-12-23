@@ -1,3 +1,4 @@
+import type { PublicPostSummary } from "@devproof/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -13,10 +14,21 @@ import { Select } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TagList } from "@/components/ui/tag";
 import { Textarea } from "@/components/ui/textarea";
-import { posts } from "@/lib/sample-data";
 import { ToastButtons } from "./toast-buttons";
 
 export const metadata: Metadata = { title: "Components", robots: { index: false } };
+
+const samplePost: PublicPostSummary = {
+  slug: "sample",
+  title: "Color your terminal output with chalk",
+  excerpt: "A small logger for scripts that prints success in green and problems in red.",
+  publishedAt: "2026-12-02T09:00:00Z",
+  updatedAt: "2026-12-02T09:00:00Z",
+  tags: ["node", "cli"],
+  author: { username: "omar-farooq", displayName: "Omar Farooq", bio: null, avatarUrl: null },
+  readingMinutes: 1,
+  check: { status: "BROKEN", checkedAt: "2026-12-22T02:11:00Z" },
+};
 
 /** All components in one place, to check them by eye. It does not exist in production. */
 export default function DesignPage() {
@@ -99,7 +111,7 @@ export default function DesignPage() {
 
       <Section title="Post card: ready and loading">
         <div className="grid w-full md:grid-cols-2 md:gap-x-12">
-          {posts[1] && <PostCard post={posts[1]} />}
+          <PostCard post={samplePost} />
           <PostCardSkeleton />
         </div>
       </Section>

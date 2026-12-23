@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
-    <header className="mx-auto w-full max-w-page px-5 sm:px-8 lg:px-0">
+    <header className="mx-auto w-full max-w-page px-5 sm:px-8 xl:px-0">
       <div className="flex min-h-17 items-center gap-1 border-b-3 border-foreground">
         <Link
           href="/"

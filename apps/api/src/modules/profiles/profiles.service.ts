@@ -41,6 +41,12 @@ export function createProfileService(prisma: Prisma) {
       throw new Error("Could not find a free username");
     },
 
+    async getByUsername(username: string): Promise<Profile> {
+      const profile = await prisma.profile.findUnique({ where: { username } });
+      if (!profile) throw new AppError(404, "PROFILE_NOT_FOUND", "This profile does not exist.");
+      return profile;
+    },
+
     async update(id: string, input: UpdateProfileInput): Promise<Profile> {
       try {
         return await prisma.profile.update({

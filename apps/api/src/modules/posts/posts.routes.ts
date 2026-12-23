@@ -17,6 +17,7 @@ export function createPostsRouter(authenticate: RequestHandler, posts: PostServi
 
   router.param("id", validateId);
   router.post("/", author, controller.create);
+  router.get("/", controller.listPublic);
   router.get("/:slug", controller.getPublic);
   router.patch("/:id", owner, validateBody(updatePostSchema), controller.update);
   router.delete("/:id", ownerOrAdmin, controller.remove);

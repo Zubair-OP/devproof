@@ -1,22 +1,30 @@
 import Link from "next/link";
+import type { ComponentType, ReactElement } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
-import { MarkdownCode } from "@/components/post/markdown-code";
+import { rehypeHeadings, type Heading } from "@/lib/headings";
 
 // remark already puts "user-content-" in front of footnote IDs. A second one breaks their links.
 const schema = { ...defaultSchema, clobberPrefix: "" };
 
 const components: Components = {
-  // The post title is the only h1 of the page.
-  h1: ({ children }) => <h2 className="mt-6 text-2xl">{children}</h2>,
+  // There is no h1, because rehypeHeadings starts at h2.
   h2: ({ children, id }) => (
-    <h2 id={id} className="mt-6 text-2xl">
+    <h2 id={id} className="mt-6 scroll-mt-6 text-2xl">
       {children}
     </h2>
   ),
-  h3: ({ children }) => <h3 className="mt-4 text-xl">{children}</h3>,
-  h4: ({ children }) => <h4 className="mt-2 font-heading font-bold">{children}</h4>,
+  h3: ({ children, id }) => (
+    <h3 id={id} className="mt-4 scroll-mt-6 text-xl">
+      {children}
+    </h3>
+  ),
+  h4: ({ children, id }) => (
+    <h4 id={id} className="mt-2 scroll-mt-6 font-heading font-bold">
+      {children}
+    </h4>
+  ),
   p: ({ children }) => <p className="max-w-prose">{children}</p>,
   ul: ({ children }) => <ul className="grid max-w-prose list-disc gap-1.5 pl-6">{children}</ul>,
   ol: ({ children, start }) => (
@@ -67,36 +75,45 @@ const components: Components = {
       {children}
     </code>
   ),
-  // A code block is a pre with one code element inside.
-  pre: ({ node }) => {
+};
+
+export type CodeComponent = ComponentType<{ code: string; language: string }>;
+
+/** A code block is a pre with one code element inside. */
+function preWith(Code: CodeComponent): Components["pre"] {
+  return function Pre({ node }) {
     const code = node?.children[0];
     if (code?.type !== "element") return null;
     const text = code.children[0];
     const classes = code.properties.className;
     const language = Array.isArray(classes) ? String(classes[0]).replace("language-", "") : "";
     return (
-      <MarkdownCode
-        code={text?.type === "text" ? text.value.replace(/\n$/, "") : ""}
-        language={language}
-      />
+      <Code code={text?.type === "text" ? text.value.replace(/\n$/, "") : ""} language={language} />
     );
-  },
-};
+  };
+}
 
 /**
- * Shows a post written in Markdown. Two layers keep it safe: react-markdown never turns HTML in
- * the text into real elements, and rehype-sanitize removes that HTML and all dangerous links.
+ * Turns a post written in Markdown into elements, and lists its headings. Two layers keep it safe:
+ * react-markdown never turns HTML in the text into real elements, and rehype-sanitize removes that
+ * HTML and all dangerous links.
+ *
+ * The editor and the post page color code in different ways, so each gives its own component.
  */
-export function Markdown({ content }: { content: string }) {
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[[rehypeSanitize, schema]]}
-        components={components}
-      >
-        {content}
-      </ReactMarkdown>
-    </div>
-  );
+export function renderMarkdown(
+  content: string,
+  Code: CodeComponent,
+): { body: ReactElement; headings: Heading[] } {
+  const headings: Heading[] = [];
+  // Called as a function and not as an element, so the headings are known right away.
+  const body = ReactMarkdown({
+    children: content,
+    remarkPlugins: [remarkGfm],
+    rehypePlugins: [
+      [rehypeSanitize, schema],
+      [rehypeHeadings, headings],
+    ],
+    components: { ...components, pre: preWith(Code) },
+  });
+  return { body: <div className="grid grid-cols-[minmax(0,1fr)] gap-5">{body}</div>, headings };
 }

@@ -48,6 +48,12 @@ const MARKERS_PER_LINE = 10;
 const MARKERS_PER_POST = 2000;
 const LINE_START = /^[ \t]*(?:(?:>|(?:[-+*]|\d{1,9}[.)])[ \t])[ \t]*)+/;
 
+// A renderer reads the inline Markdown that we skip above, on the server for every reader. These
+// characters start links, bold text and code. Many of them in one place make it very slow.
+const INLINE_MARKERS = /[[\]*_~`]/g;
+const INLINE_MARKERS_PER_BLOCK = 2000;
+const INLINE_MARKERS_PER_POST = 5000;
+
 /** A problem in one block. parseSnippets turns it into a SnippetError. */
 class FormatError extends Error {}
 
@@ -61,9 +67,15 @@ export function parseSnippets(markdown: string): {
     return { snippets: [], errors: [{ line: tooNested, message }] };
   }
 
+  const { code: blocks, text } = findBlocks(fromMarkdown(markdown, { extensions: [BLOCKS_ONLY] }));
+  const tooMarked = findTooMarkedLine(markdown, text);
+  if (tooMarked) {
+    const message = "There are too many links, bold parts or inline code here. Use fewer of them.";
+    return { snippets: [], errors: [{ line: tooMarked, message }] };
+  }
+
   const snippets = new Map<string, ParsedSnippet>();
   const errors: SnippetError[] = [];
-  const blocks = findCodeBlocks(fromMarkdown(markdown, { extensions: [BLOCKS_ONLY] }));
 
   function readEach(selected: Code[], read: (block: Code) => void) {
     for (const block of selected) {
@@ -115,16 +127,35 @@ function findTooNestedLine(markdown: string): number | undefined {
   return undefined;
 }
 
-/** Finds code blocks in the whole tree, also inside lists and quotes. */
-function findCodeBlocks(root: Nodes): Code[] {
-  const found: Code[] = [];
+/** Counts the inline markers outside code blocks. Returns the line of the block over a limit. */
+function findTooMarkedLine(markdown: string, blocks: Nodes[]): number | undefined {
+  let total = 0;
+  for (const { position } of blocks) {
+    if (!position) continue;
+    const source = markdown.slice(position.start.offset, position.end.offset);
+    const count = source.match(INLINE_MARKERS)?.length ?? 0;
+    total += count;
+    if (count > INLINE_MARKERS_PER_BLOCK || total > INLINE_MARKERS_PER_POST) {
+      return position.start.line;
+    }
+  }
+  return undefined;
+}
+
+/** Finds the code and text blocks in the whole tree, also inside lists and quotes. */
+function findBlocks(root: Nodes): { code: Code[]; text: Nodes[] } {
+  const code: Code[] = [];
+  const text: Nodes[] = [];
   const queue: Nodes[] = [root];
   // A list of open nodes instead of recursion, so very deep Markdown cannot fill the call stack.
   for (let node = queue.pop(); node; node = queue.pop()) {
-    if (node.type === "code") found.push(node);
-    if ("children" in node) queue.push(...node.children.toReversed());
+    if (node.type === "code") code.push(node);
+    // Indented code has no language. It is normal text inside a footnote, so it counts as text too.
+    const isPlainCode = node.type === "code" && !node.lang;
+    if (node.type === "paragraph" || node.type === "heading" || isPlainCode) text.push(node);
+    else if ("children" in node) queue.push(...node.children.toReversed());
   }
-  return found;
+  return { code, text };
 }
 
 const words = (block: Code) => (block.meta ?? "").split(/\s+/).filter(Boolean);

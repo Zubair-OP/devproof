@@ -1,21 +1,23 @@
+import type { PublicPostSummary } from "@devproof/shared";
 import Link from "next/link";
 import { PostMeta } from "@/components/post/post-meta";
 import { VerificationBadge } from "@/components/snippet/verification-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagList } from "@/components/ui/tag";
-import { postStatus, type Post } from "@/lib/sample-data";
 
-export function PostCard({ post }: { post: Post }) {
+export function PostCard({ post }: { post: PublicPostSummary }) {
   return (
     <article className="flex flex-col items-start border-b py-7">
-      <VerificationBadge {...postStatus(post)} />
-      <h2 className="mt-4 text-2xl">
+      {post.check && <VerificationBadge {...post.check} />}
+      <h2 className="mt-4 text-2xl first:mt-0">
         <Link href={`/posts/${post.slug}`} className="hover:text-primary">
           {post.title}
         </Link>
       </h2>
-      <p className="mt-2 mb-2">{post.excerpt}</p>
-      <PostMeta post={post} />
+      {post.excerpt && <p className="mt-2">{post.excerpt}</p>}
+      <div className="mt-2">
+        <PostMeta post={post} />
+      </div>
       <TagList tags={post.tags} />
     </article>
   );

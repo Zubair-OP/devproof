@@ -10,7 +10,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-page px-5 outline-none sm:px-8 lg:px-0"
+        className="mx-auto w-full max-w-page px-5 outline-none sm:px-8 xl:px-0"
       >
         {children}
       </main>

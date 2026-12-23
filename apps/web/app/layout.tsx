@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { publicEnv } from "@/lib/env";
+import { SITE_NAME } from "@/lib/page-metadata";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
@@ -12,8 +14,10 @@ const sourceSerif = Source_Serif_4({
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "DevProof", template: "%s | DevProof" },
-  description: "Developer tutorials with code you can run in the post. Tested again each night.",
+  // Turns paths such as "/posts/my-post" into full addresses in the head of the page.
+  metadataBase: new URL(publicEnv.siteUrl),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: "Tutorials by developers, with code you can copy and try.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

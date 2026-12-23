@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { EditablePost } from "@devproof/shared";
+import type { EditablePost, PublicPostSummary } from "@devproof/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApp, type TestUser } from "./helpers/test-app.js";
@@ -365,4 +365,111 @@ describe("POST /uploads/sign", () => {
   ])("rejects %o", async (body) => {
     expect((await sign(body)).status).toBe(400);
   });
+});
+
+describe("the public post list", () => {
+  type Page = { posts: PublicPostSummary[]; nextCursor: string | null };
+  const list = async (query: string): Promise<Page> =>
+    (await send(null, "get", `/posts?${query}`)).body;
+  const titles = (page: Page) => page.posts.map((post) => post.title);
+
+  it("shows only the published values, newest first", async () => {
+    const user = await login("AUTHOR");
+    const make = async (title: string, draftContent: string) => {
+      const post = await createPost(
+        { title, draftContent, excerpt: "Short", tags: ["b", "a"] },
+        user,
+      );
+      return publish(post.id, {}, user);
+    };
+    await createPost({ title: "Only a draft" }, user);
+    const hidden = (await make("Archived", "Text")).body.post;
+    await send(user, "post", `/posts/${hidden.id}/archive`);
+    const first = (await make("First", "word ".repeat(1000))).body.post;
+    await make("Second", "```js run name=a\n1\n```");
+    await send(user, "patch", `/posts/${first.id}`, { title: "Changed draft" });
+
+    const page = await list(`author=${user.username}`);
+    expect(titles(page)).toEqual(["Second", "First"]);
+    expect(page.nextCursor).toBeNull();
+    expect(page.posts[0]?.check).toEqual({ status: "NOT_CHECKED", checkedAt: null });
+    expect(page.posts[1]).toEqual({
+      slug: first.slug,
+      title: "First",
+      excerpt: "Short",
+      publishedAt: first.publishedAt,
+      updatedAt: expect.any(String),
+      tags: ["a", "b"],
+      author: { username: user.username, displayName: "Test User", bio: null, avatarUrl: null },
+      readingMinutes: 5,
+      check: null,
+    });
+  });
+
+  it("filters by tag and author together", async () => {
+    const tag = `tag-${randomUUID().slice(0, 8)}`;
+    const other = await login("AUTHOR");
+    await createPublished({ title: "Mine", tags: [tag] });
+    await createPublished({ title: "No tag" });
+    await publish((await createPost({ title: "Other", tags: [tag] }, other)).id, {}, other);
+
+    expect(titles(await list(`tag=${tag}`))).toEqual(["Other", "Mine"]);
+    expect(titles(await list(`tag=${tag}&author=${author.username}`))).toEqual(["Mine"]);
+    expect(titles(await list("tag=no-such-tag"))).toEqual([]);
+  });
+
+  it("gives pages, also when the last post of a page is deleted in between", async () => {
+    const user = await login("AUTHOR");
+    const ids: string[] = [];
+    for (let i = 0; i < 22; i++) {
+      const { id } = await createPost({ title: `Post ${i}` }, user);
+      await publish(id, {}, user);
+      ids.push(id);
+    }
+    const first = await list(`author=${user.username}`);
+    expect(first.posts).toHaveLength(20);
+    // The last post of the first page.
+    expect(first.nextCursor).toContain(ids[2]);
+    await send(user, "delete", `/posts/${ids[2]}`);
+    const second = await list(`author=${user.username}&cursor=${first.nextCursor}`);
+    expect(titles(second)).toEqual(["Post 1", "Post 0"]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it.each([
+    "cursor=x",
+    "cursor=x_y",
+    `cursor=${randomUUID()}`,
+    "tag=Not a tag",
+    "author=a",
+    "tag=a&tag=b",
+  ])("gives 400 for %s", async (query) => {
+    expect((await send(null, "get", `/posts?${query}`)).status).toBe(400);
+  });
+});
+
+describe("GET /profiles/:username", () => {
+  it("shows only the public fields", async () => {
+    const res = await send(null, "get", `/profiles/${author.username}`);
+    expect(res.status).toBe(200);
+    expect(res.body.profile).toEqual({
+      username: author.username,
+      displayName: "Test User",
+      bio: null,
+      avatarUrl: null,
+    });
+  });
+});
+
+it.each(["/posts/no-such-post", "/profiles/no-such-user", "/posts/%00", "/profiles/%00"])(
+  "gives 404 for %s",
+  async (path) => {
+    expect((await send(null, "get", path)).status).toBe(404);
+  },
+);
+
+it("does not publish Markdown that is too slow to show", async () => {
+  const res = await publish((await createPost({ draftContent: "[a]".repeat(30_000) })).id);
+  expect(res.status).toBe(400);
+  expect(res.body.error.message).toMatch(/^Line 1: There are too many links/);
 });

@@ -1,4 +1,5 @@
-import { readingMinutes, type Post } from "@/lib/sample-data";
+import type { PublicPostSummary } from "@devproof/shared";
+import Link from "next/link";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -7,12 +8,17 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 });
 
-export function PostMeta({ post }: { post: Post }) {
+export function PostMeta({ post }: { post: PublicPostSummary }) {
   return (
     <p className="text-sm text-muted-foreground">
-      {post.author},{" "}
-      <time dateTime={post.publishedAt}>{dateFormat.format(new Date(post.publishedAt))}</time>,{" "}
-      {readingMinutes(post)} min read
+      <Link
+        href={`/authors/${post.author.username}`}
+        className="underline underline-offset-4 hover:text-primary"
+      >
+        {post.author.displayName}
+      </Link>
+      , <time dateTime={post.publishedAt}>{dateFormat.format(new Date(post.publishedAt))}</time>,{" "}
+      {post.readingMinutes} min read
     </p>
   );
 }

@@ -12,7 +12,7 @@ import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
 import { createMyPostsRouter, createPostsRouter } from "./modules/posts/posts.routes.js";
 import { createPostService } from "./modules/posts/posts.service.js";
-import { createMeRouter } from "./modules/profiles/profiles.routes.js";
+import { createMeRouter, createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileService } from "./modules/profiles/profiles.service.js";
 import { createUploadsRouter } from "./modules/uploads/uploads.routes.js";
 
@@ -38,12 +38,16 @@ export function createApp({ env, logger, prisma, storage, verifyToken }: AppDepe
   app.use(cors({ origin: [env.WEB_ORIGIN] }));
   app.use(express.json({ limit: "1mb" }));
 
+  // PostgreSQL cannot store the zero character, so no address with it can exist.
+  app.use((req, res, next) => (/%00/.test(req.url) ? notFound(req, res, next) : next()));
+
   app.get("/api/v1/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
   app.use("/api/v1/me/posts", createMyPostsRouter(authenticate, posts));
   app.use("/api/v1/me", createMeRouter(authenticate, profiles));
+  app.use("/api/v1/profiles", createProfilesRouter(profiles));
   app.use("/api/v1/posts", createPostsRouter(authenticate, posts));
   app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage));
 

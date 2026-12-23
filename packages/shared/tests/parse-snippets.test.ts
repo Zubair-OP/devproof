@@ -124,3 +124,19 @@ it("still finds the blocks of a post with a long list", () => {
   const list = "- item\n".repeat(1500);
   expect(parseSnippets(`${list}\n${block("js run name=a")}`).snippets).toHaveLength(1);
 });
+
+describe("text that is slow to render", () => {
+  it.each([
+    ["one long block", "[a]".repeat(1001)],
+    ["many blocks", "**a** `b`\n\n".repeat(900)],
+    ["a list", "- **a** `b`\n".repeat(900)],
+    ["a footnote", `[^a]: x\n\n    ${"[a]".repeat(1001)}`],
+  ])("rejects %s", (_name, markdown) => {
+    expect(messages(markdown)[0]).toContain("too many links");
+  });
+
+  it("allows a long normal post and does not count fenced code", () => {
+    const text = "Use `a` with **b**, see [the docs](https://a.test).\n\n".repeat(400);
+    expect(messages(text + block("js", "a[b][c];".repeat(5000)))).toEqual([]);
+  });
+});

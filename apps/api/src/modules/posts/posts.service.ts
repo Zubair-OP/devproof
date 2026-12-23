@@ -5,6 +5,8 @@ import {
   type PostSummary,
   type PostVersion,
   type PublicPost,
+  type PublicPostSummary,
+  type SnippetStatus,
   type UpdatePostInput,
   type VersionSummary,
 } from "@devproof/shared";
@@ -34,10 +36,30 @@ const editableFields = {
   publishedVersion: { select: { number: true } },
 } as const;
 
+const publicFields = {
+  id: true,
+  slug: true,
+  publishedAt: true,
+  tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { name: "asc" } } },
+  author: { select: { username: true, displayName: true, bio: true, avatarUrl: true } },
+  publishedVersion: {
+    select: {
+      number: true,
+      title: true,
+      excerpt: true,
+      coverImageUrl: true,
+      content: true,
+      createdAt: true,
+      snippets: { select: { status: true, lastCheckedAt: true } },
+    },
+  },
+} as const;
+
 const versionFields = { number: true, title: true, changeNote: true, createdAt: true } as const;
 
 type SummaryRow = PrismaErrors.PostGetPayload<{ select: typeof summaryFields }>;
 type EditableRow = PrismaErrors.PostGetPayload<{ select: typeof editableFields }>;
+type PublicRow = PrismaErrors.PostGetPayload<{ select: typeof publicFields }>;
 type VersionRow = PrismaErrors.PostVersionGetPayload<{ select: typeof versionFields }>;
 type Transaction = PrismaErrors.TransactionClient;
 
@@ -65,6 +87,68 @@ const toVersionSummary = (row: VersionRow): VersionSummary => ({
   changeNote: row.changeNote,
   createdAt: row.createdAt.toISOString(),
 });
+
+interface PublicListOptions {
+  tag?: string;
+  author?: string;
+  /** The date and ID of the last post of the page before. */
+  cursor?: { publishedAt: Date; id: string };
+}
+
+/** One broken snippet makes the whole post Broken. */
+function toCheck(snippets: { status: SnippetStatus; lastCheckedAt: Date | null }[]) {
+  const shown =
+    snippets.find(({ status }) => status === "BROKEN") ??
+    snippets.find(({ status }) => status === "WORKING") ??
+    snippets[0];
+  if (!shown) return null;
+  return { status: shown.status, checkedAt: shown.lastCheckedAt?.toISOString() ?? null };
+}
+
+/** At 200 words a minute, code included. */
+const readingMinutes = (content: string) =>
+  Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 200));
+
+/** Null for a post that readers cannot see. */
+function toPublic(row: PublicRow | null): PublicPost | null {
+  if (!row?.publishedVersion || !row.publishedAt) return null;
+  const { title, excerpt, coverImageUrl, content, number, createdAt, snippets } =
+    row.publishedVersion;
+  return {
+    id: row.id,
+    slug: row.slug,
+    title,
+    excerpt,
+    coverImageUrl,
+    content,
+    version: number,
+    publishedAt: row.publishedAt.toISOString(),
+    updatedAt: createdAt.toISOString(),
+    tags: row.tags.map(({ tag }) => tag.name),
+    author: row.author,
+    readingMinutes: readingMinutes(content),
+    check: toCheck(snippets),
+  };
+}
+
+/** Only the fields that a list needs, without the content. */
+function toPublicSummary(row: PublicRow): PublicPostSummary[] {
+  const post = toPublic(row);
+  if (!post) return [];
+  return [
+    {
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt,
+      tags: post.tags,
+      author: post.author,
+      readingMinutes: post.readingMinutes,
+      check: post.check,
+    },
+  ];
+}
 
 const postNotFound = () => new AppError(404, "POST_NOT_FOUND", "This post does not exist.");
 
@@ -159,33 +243,45 @@ export function createPostService(prisma: Prisma, storage: Storage) {
       await prisma.post.deleteMany({ where: { id } });
     },
 
-    async getPublic(slug: string): Promise<PublicPost> {
-      const row = await prisma.post.findUnique({
-        where: { slug, status: "PUBLISHED" },
-        select: {
-          id: true,
-          slug: true,
-          publishedAt: true,
-          publishedVersion: true,
-          tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { name: "asc" } } },
-          author: { select: { username: true, displayName: true, bio: true, avatarUrl: true } },
+    /** Newest first. */
+    async listPublic({ tag, author, cursor }: PublicListOptions) {
+      const rows = await prisma.post.findMany({
+        where: {
+          status: "PUBLISHED",
+          author: { username: author },
+          ...(tag && { tags: { some: { tag: { name: tag } } } }),
+          // Everything after the cursor. It works even when that post is gone in the meantime.
+          ...(cursor && {
+            OR: [
+              { publishedAt: { lt: cursor.publishedAt } },
+              { publishedAt: cursor.publishedAt, id: { lt: cursor.id } },
+            ],
+          }),
         },
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+        take: PAGE_SIZE + 1,
+        select: publicFields,
       });
-      if (!row?.publishedVersion || !row.publishedAt) throw postNotFound();
-
-      const { title, excerpt, coverImageUrl, content, number } = row.publishedVersion;
+      const page = rows.slice(0, PAGE_SIZE);
+      const last = page.at(-1);
       return {
-        id: row.id,
-        slug: row.slug,
-        title,
-        excerpt,
-        coverImageUrl,
-        content,
-        version: number,
-        publishedAt: row.publishedAt.toISOString(),
-        tags: row.tags.map(({ tag }) => tag.name),
-        author: row.author,
+        posts: page.flatMap(toPublicSummary),
+        nextCursor:
+          rows.length > PAGE_SIZE && last?.publishedAt
+            ? `${last.publishedAt.toISOString()}_${last.id}`
+            : null,
       };
+    },
+
+    async getPublic(slug: string): Promise<PublicPost> {
+      const post = toPublic(
+        await prisma.post.findUnique({
+          where: { slug, status: "PUBLISHED" },
+          select: publicFields,
+        }),
+      );
+      if (!post) throw postNotFound();
+      return post;
     },
 
     /** Everyone can see the versions of a published post. Others are for the owner and admins. */
@@ -272,11 +368,7 @@ async function publishInside(
   const { snippets, errors } = parseSnippets(draft.content);
   const [firstError] = errors;
   if (firstError) {
-    throw new AppError(
-      400,
-      "INVALID_SNIPPET",
-      `Runnable code, line ${firstError.line}: ${firstError.message}`,
-    );
+    throw new AppError(400, "INVALID_SNIPPET", `Line ${firstError.line}: ${firstError.message}`);
   }
 
   const latest = await tx.postVersion.aggregate({ where: { postId: id }, _max: { number: true } });
@@ -300,7 +392,7 @@ async function publishInside(
       // The link and the date stay the same after the first publish.
       ...(!post.publishedAt && {
         slug: await findFreeSlug(tx, draft.title),
-        publishedAt: new Date(),
+        publishedAt: version.createdAt,
       }),
     },
     select: editableFields,

@@ -8,6 +8,10 @@ function required(name: string, value: string | undefined): string {
  * written out. They are read on use, so the build works without them.
  */
 export const publicEnv = {
+  /** Used in canonical links. CI builds without it, so it has a local value. */
+  get siteUrl() {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").origin;
+  },
   get apiUrl() {
     return required("NEXT_PUBLIC_API_URL", process.env.NEXT_PUBLIC_API_URL);
   },

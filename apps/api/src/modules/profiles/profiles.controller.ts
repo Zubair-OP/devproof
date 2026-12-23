@@ -1,4 +1,4 @@
-import type { Profile, UpdateProfileInput } from "@devproof/shared";
+import type { Profile, PublicProfile, UpdateProfileInput } from "@devproof/shared";
 import type { RequestHandler } from "express";
 import type { Profile as ProfileRow } from "../../generated/prisma/client.js";
 import { currentProfile } from "../../middleware/authenticate.js";
@@ -24,5 +24,13 @@ export function createProfileController(profiles: ProfileService) {
     res.json(toResponse(await profiles.becomeAuthor(currentProfile(res).id)));
   };
 
-  return { getMe, updateMe, becomeAuthor };
+  const getPublic: RequestHandler = async (req, res) => {
+    const row = await profiles.getByUsername(String(req.params.username));
+    // Only these fields are public. The role and the ID stay private.
+    const { username, displayName, bio, avatarUrl } = row;
+    const profile: PublicProfile = { username, displayName, bio, avatarUrl };
+    res.json({ profile });
+  };
+
+  return { getMe, updateMe, becomeAuthor, getPublic };
 }

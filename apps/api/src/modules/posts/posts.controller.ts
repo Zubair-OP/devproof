@@ -1,4 +1,9 @@
-import type { PublishPostInput, UpdatePostInput } from "@devproof/shared";
+import {
+  tagSchema,
+  usernameSchema,
+  type PublishPostInput,
+  type UpdatePostInput,
+} from "@devproof/shared";
 import type { Request, RequestHandler } from "express";
 import { z } from "zod";
 import type { Profile } from "../../generated/prisma/client.js";
@@ -7,6 +12,17 @@ import { parseInput } from "../../middleware/validate.js";
 import type { PostService } from "./posts.service.js";
 
 const postListQuery = z.object({ cursor: z.uuid().optional() });
+const publicListQuery = z.object({
+  // "date_id", as the list returns it.
+  cursor: z
+    .string()
+    .transform((value) => value.split("_"))
+    .pipe(z.tuple([z.iso.datetime(), z.uuid()]))
+    .transform(([date, id]) => ({ publishedAt: new Date(date), id }))
+    .optional(),
+  tag: tagSchema.optional(),
+  author: usernameSchema.optional(),
+});
 // The largest number that fits in the database column.
 const versionNumber = z.coerce.number().int().min(1).max(2_147_483_647);
 const versionListQuery = z.object({ cursor: versionNumber.optional() });
@@ -47,6 +63,10 @@ export function createPostController(posts: PostService) {
     res.status(204).end();
   };
 
+  const listPublic: RequestHandler = async (req, res) => {
+    res.json(await posts.listPublic(parseInput(publicListQuery, req.query)));
+  };
+
   const getPublic: RequestHandler = async (req, res) => {
     res.json({ post: await posts.getPublic(String(req.params.slug)) });
   };
@@ -72,6 +92,7 @@ export function createPostController(posts: PostService) {
     publish,
     archive,
     remove,
+    listPublic,
     getPublic,
     listVersions,
     getVersion,

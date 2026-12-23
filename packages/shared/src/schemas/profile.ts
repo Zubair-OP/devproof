@@ -3,13 +3,17 @@ import { z } from "zod";
 export const ROLES = ["READER", "AUTHOR", "ADMIN"] as const;
 export type Role = (typeof ROLES)[number];
 
-/** What GET /me returns. */
-export interface Profile {
-  id: string;
+/** What everyone can see, also from GET /profiles/:username. */
+export interface PublicProfile {
   username: string;
   displayName: string;
   bio: string | null;
   avatarUrl: string | null;
+}
+
+/** What GET /me returns. */
+export interface Profile extends PublicProfile {
+  id: string;
   role: Role;
   isBanned: boolean;
 }

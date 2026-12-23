@@ -1,7 +1,11 @@
 import { z } from "zod";
+import type { PublicProfile } from "./profile.js";
 
 export const POST_STATUSES = ["DRAFT", "PUBLISHED", "ARCHIVED"] as const;
 export type PostStatus = (typeof POST_STATUSES)[number];
+
+export const SNIPPET_STATUSES = ["NOT_CHECKED", "WORKING", "BROKEN"] as const;
+export type SnippetStatus = (typeof SNIPPET_STATUSES)[number];
 
 export const TITLE_MAX = 150;
 export const EXCERPT_MAX = 300;
@@ -90,18 +94,27 @@ export interface EditablePost extends PostSummary {
   publishedVersion: number | null;
 }
 
-/** What readers get. It holds only published values, never the draft. */
-export interface PublicPost {
-  id: string;
+/** One row of GET /posts. It holds only published values, never the draft. */
+export interface PublicPostSummary {
   slug: string;
   title: string;
   excerpt: string | null;
+  publishedAt: string;
+  /** When the version that readers see was published. */
+  updatedAt: string;
+  tags: string[];
+  author: PublicProfile;
+  readingMinutes: number;
+  /** The result for all runnable blocks together. Null when the post has none. */
+  check: { status: SnippetStatus; checkedAt: string | null } | null;
+}
+
+/** What GET /posts/:slug returns. */
+export interface PublicPost extends PublicPostSummary {
+  id: string;
   coverImageUrl: string | null;
   content: string;
   version: number;
-  publishedAt: string;
-  tags: string[];
-  author: { username: string; displayName: string; bio: string | null; avatarUrl: string | null };
 }
 
 export interface VersionSummary {

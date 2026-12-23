@@ -4,11 +4,11 @@ import type { EditorView } from "@codemirror/view";
 import { TITLE_MAX, type EditablePost, type UpdatePostInput } from "@devproof/shared";
 import { cn } from "cn";
 import { HistoryIcon } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { MarkdownInput } from "@/components/editor/markdown-input";
+import { MarkdownPreview } from "@/components/editor/markdown-preview";
 import { PublishDialog } from "@/components/editor/publish-dialog";
 import { Toolbar } from "@/components/editor/toolbar";
-import { Markdown } from "@/components/post/markdown";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -58,7 +58,6 @@ export function EditorScreen({ initialPost }: { initialPost: EditablePost }) {
 
   // Typing stays fast on long posts, because the preview may follow a moment later.
   const previewText = useDeferredValue(post.draftContent);
-  const preview = useMemo(() => <Markdown content={previewText} />, [previewText]);
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
@@ -164,7 +163,7 @@ export function EditorScreen({ initialPost }: { initialPost: EditablePost }) {
             {postTitle(post.title)}
           </p>
           {previewText.trim() ? (
-            preview
+            <MarkdownPreview content={previewText} />
           ) : (
             <p className="text-muted-foreground">Your post appears here while you write.</p>
           )}

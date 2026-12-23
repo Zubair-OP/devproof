@@ -16,3 +16,10 @@ export function createMeRouter(authenticate: RequestHandler, profiles: ProfileSe
 
   return router;
 }
+
+/** Routes under /api/v1/profiles. */
+export function createProfilesRouter(profiles: ProfileService): Router {
+  const router = Router();
+  router.get("/:username", createProfileController(profiles).getPublic);
+  return router;
+}

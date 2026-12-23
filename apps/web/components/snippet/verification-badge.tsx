@@ -1,6 +1,6 @@
+import type { SnippetStatus } from "@devproof/shared";
 import { cn } from "cn";
 import { CheckIcon, MinusIcon, XIcon } from "lucide-react";
-import type { SnippetStatus } from "@/lib/sample-data";
 
 const looks = {
   WORKING: { label: "Working", Icon: CheckIcon, color: "text-working", cell: "bg-working" },
