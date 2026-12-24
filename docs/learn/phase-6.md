@@ -65,7 +65,7 @@ GitHub Actions par asal Docker ke saath (`verifier-tests.yml`):
 - Tootne par ek email, agli raat doosri nahi. Yeh nakli email sender ke saath tha.
 - Code theek karke publish kiya to agle check ke baad Working.
 
-Live par abhi test hona baaki: asal raat ka run aur Resend se asal email.
+Live par 24 December 2026 ko test hua: Working, phir Broken, aur Resend se ek asal email. Sirf raat ka khud chalne wala pehla run dekhna baaki hai.
 
 ## 3 sabse important files
 

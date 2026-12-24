@@ -699,7 +699,7 @@ Run it every night and allow manual runs. Do not let two runs overlap. Process 1
 - [x] An infinite loop is stopped and does not block other snippets.
 - [x] Test snippets cannot reach the internet or read any secret.
 - [x] An npm outage does not mark good code as broken.
-- [ ] Exactly one email is sent when a snippet breaks.
+- [x] Exactly one email is sent when a snippet breaks.
 - [x] Fixing and publishing the post returns the badge to Working after the next check.
 
 ## Phase 7: Community features and search
