@@ -20,22 +20,21 @@ export function SignupForm() {
   const { errors, isSubmitting } = formState;
 
   const signUp = handleSubmit(async ({ displayName, email, password }) => {
-    const { error } = await createClient().auth.signUp({
+    const { data, error } = await createClient().auth.signUp({
       email,
       password,
       options: { data: { display_name: displayName } },
     });
+    // For an email that already has an account, Supabase gives no error and sends no email.
+    // It returns a made-up user without identities.
+    const isTaken = data.user?.identities?.length === 0;
     if (error) setError("root", { message: authMessage(error) });
+    else if (isTaken) setError("root", { message: authMessage({ code: "user_already_exists" }) });
     else setSentTo(email);
   });
 
-  // Also shown when the email already has an account, so nobody can test who is a member.
   if (sentTo) {
-    return (
-      <EmailSent email={sentTo}>
-        Open the link in it to finish. If you already have an account, log in instead.
-      </EmailSent>
-    );
+    return <EmailSent email={sentTo}>Open the link in it to finish.</EmailSent>;
   }
 
   return (
