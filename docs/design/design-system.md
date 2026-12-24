@@ -84,8 +84,16 @@ A code block with Run, Reset and Copy in its header. Run is the only filled butt
 - Report is only after the text, so it does not stand in the way of reading.
 - Comments stay inside `max-w-prose` with a 1px rule between threads. Replies stand behind a 3px rule on the left.
 - A comment that is still being sent says "Sending" where its date goes. When it fails, its text comes back into the form with the error below it.
-- The photo in the header opens a menu with Bookmarks, Your posts, Settings and Log out.
+- The photo in the header opens a menu with Bookmarks, Your posts, Dashboard, Settings and Log out. Admins also see Admin.
 - Search has one form with visible labels. The search and its filters are in the address, so the link can be shared.
+
+## Dashboard and admin
+
+- Charts use `foreground` for the data and `border` for the grid. Only the chosen day uses `primary`, and `broken` stays for broken code.
+- The line above the views chart shows the number of the chosen day, by pointer or arrow keys. "Show as a table" has the same numbers as text.
+- Broken code stands first on the dashboard, because it is the only part that asks for work.
+- Admin lists are rows with ghost buttons, like Your posts. Every serious action asks first, and its button names the action. An error stays in the dialog.
+- Resolve and Dismiss do not ask, because "Open again" takes them back.
 
 ## States
 

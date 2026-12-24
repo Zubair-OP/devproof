@@ -16,6 +16,9 @@ const verifyToken = createTokenVerifier(env);
 const sendEmail = createEmailSender(env);
 const findUserEmail = createUserEmailFinder(env);
 
+if (!env.VISITOR_HASH_SECRET)
+  logger.warn("VISITOR_HASH_SECRET is missing, so no views are counted");
+
 const app = createApp({
   env,
   logger,

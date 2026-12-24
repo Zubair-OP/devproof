@@ -190,17 +190,16 @@ export function createPostService(prisma: Prisma, storage: Storage) {
     },
 
     /** Hides a published post. Publishing it again brings it back. */
-    async archive(id: string): Promise<EditablePost> {
+    async archive(id: string): Promise<void> {
       await prisma.post.updateMany({
         where: { id, status: "PUBLISHED" },
         data: { status: "ARCHIVED" },
       });
-      const row = await prisma.post.findUnique({ where: { id }, select: editableFields });
+      const row = await prisma.post.findUnique({ where: { id }, select: { status: true } });
       if (!row) throw postNotFound();
       if (row.status !== "ARCHIVED") {
         throw new AppError(409, "NOT_PUBLISHED", "Only a published post can be archived.");
       }
-      return toEditable(row);
     },
 
     /** Also deletes the versions and snippets, through the foreign keys. */

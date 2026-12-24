@@ -50,7 +50,9 @@ export function createPostController(posts: PostService) {
   };
 
   const archive: RequestHandler = async (req, res) => {
-    res.json({ post: await posts.archive(postId(req)) });
+    // The answer has no post, because an admin must not see the draft of the author.
+    await posts.archive(postId(req));
+    res.status(204).end();
   };
 
   const remove: RequestHandler = async (req, res) => {

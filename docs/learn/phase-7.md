@@ -6,7 +6,7 @@
 - Like aur Bookmark buttons, jo foran badalte hain aur request fail ho to wapas aa jate hain.
 - Search page, tag aur "Working code only" filter ke saath.
 - Bookmarks page, sirf apne liye.
-- Post aur comment ko report karna. Reports dekhne ka page Phase 8 mein banega.
+- Post aur comment ko report karna. Reports dekhne ka page Phase 8 mein bana.
 - Header mein photo par click se menu: Bookmarks, Your posts, Settings, Log out.
 
 ## Like button dabane par kya hota hai
@@ -52,7 +52,7 @@
 - 360, 768 aur 1280 px par page side par nahi khiskta.
 - 5,000 posts ke saath search ne index istemal kiya.
 
-Yeh sab laptop par temporary database aur nakli login ke saath tha. Live site par asal login ke saath dekhna baaki hai.
+Yeh sab laptop par temporary database aur nakli login ke saath tha. 25 December 2026 ko live site par asal login ke saath bhi like, bookmark, comment, reply, edit, delete, report aur search chal gaye.
 
 ## 3 sabse important files
 

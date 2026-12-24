@@ -1,7 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { BookmarkIcon, FileTextIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import {
+  BookmarkIcon,
+  ChartColumnIcon,
+  FileTextIcon,
+  LogOutIcon,
+  SettingsIcon,
+  ShieldIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
@@ -49,9 +56,21 @@ export function AccountMenu() {
           Bookmarks
         </MenuLink>
         {me?.role !== "READER" && (
-          <MenuLink href="/editor">
-            <FileTextIcon aria-hidden />
-            Your posts
+          <>
+            <MenuLink href="/editor">
+              <FileTextIcon aria-hidden />
+              Your posts
+            </MenuLink>
+            <MenuLink href="/dashboard">
+              <ChartColumnIcon aria-hidden />
+              Dashboard
+            </MenuLink>
+          </>
+        )}
+        {me?.role === "ADMIN" && (
+          <MenuLink href="/admin">
+            <ShieldIcon aria-hidden />
+            Admin
           </MenuLink>
         )}
         {/* Without a profile the API is down. The settings page explains that. */}

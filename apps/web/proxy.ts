@@ -8,5 +8,12 @@ export function proxy(request: NextRequest) {
 export const config = {
   // Only pages that need a login. Public pages stay static and fast,
   // and the browser refreshes its own session there.
-  matcher: ["/settings/:path*", "/bookmarks/:path*", "/editor/:path*", "/update-password"],
+  matcher: [
+    "/settings/:path*",
+    "/bookmarks/:path*",
+    "/editor/:path*",
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/update-password",
+  ],
 };

@@ -81,6 +81,7 @@ model Post {
   comments           Comment[]
   likes              Like[]
   bookmarks          Bookmark[]
+  views              PostView[]
   reports            Report[]
 
   @@index([authorId, updatedAt])
@@ -202,6 +203,20 @@ model Bookmark {
 
   @@id([postId, userId])
   @@index([userId, createdAt])
+}
+
+// One row per visitor, post and day. The hash changes every day and cannot be turned back into an
+// IP address, so nobody can follow a visitor from one day to the next.
+model PostView {
+  id          String   @id @default(uuid()) @db.Uuid
+  postId      String   @db.Uuid
+  visitorHash String
+  day         DateTime @db.Date
+  readSeconds Int      @default(0)
+  maxScroll   Int      @default(0) // how far down the text, from 0 to 100
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, visitorHash, day])
 }
 
 // About a post or a comment, never both. One user can report the same thing only once.

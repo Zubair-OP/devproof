@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
 
-const ME_KEY = ["me"];
+export const ME_KEY = ["me"];
 
 /** The profile of the logged in user, or null for a visitor. */
 export function useMe() {

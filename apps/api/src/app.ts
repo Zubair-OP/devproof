@@ -12,6 +12,10 @@ import type { FindUserEmail } from "./lib/user-email.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
+import { createAdminRouter } from "./modules/admin/admin.routes.js";
+import { createAdminService } from "./modules/admin/admin.service.js";
+import { createAnalyticsRouter, createViewsRouter } from "./modules/analytics/analytics.routes.js";
+import { createAnalyticsService } from "./modules/analytics/analytics.service.js";
 import {
   createCommentsRouter,
   createPostCommentsRouter,
@@ -56,6 +60,8 @@ export function createApp(dependencies: AppDependencies): Express {
   const reactions = createReactionService(prisma);
   const reports = createReportService(prisma);
   const search = createSearchService(prisma);
+  const analytics = createAnalyticsService(prisma, env.VISITOR_HASH_SECRET);
+  const admin = createAdminService(prisma);
   const verifier = createVerifierService({ ...dependencies, webOrigin: env.WEB_ORIGIN });
   const authenticate = createAuthenticate(verifyToken, profiles);
   const app = express();
@@ -64,7 +70,9 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use(pinoHttp({ logger }));
   app.use(helmet());
   // A list makes cors leave out the allow header for every other origin.
-  app.use(cors({ origin: [env.WEB_ORIGIN] }));
+  // A browser asks first if it may send JSON. It keeps the answer for 2 hours, so the last read time
+  // of a page that is being closed needs only one request.
+  app.use(cors({ origin: [env.WEB_ORIGIN], maxAge: 7200 }));
   app.use(express.json({ limit: "1mb" }));
 
   // PostgreSQL cannot store the zero character, so no address with it can exist.
@@ -76,17 +84,20 @@ export function createApp(dependencies: AppDependencies): Express {
 
   app.use("/api/v1/me/posts", createMyPostsRouter(authenticate, posts));
   app.use("/api/v1/me/bookmarks", createBookmarksRouter(authenticate, reactions));
+  app.use("/api/v1/me/analytics", createAnalyticsRouter(authenticate, analytics));
   app.use("/api/v1/me", createMeRouter(authenticate, profiles));
   app.use("/api/v1/profiles", createProfilesRouter(profiles));
   app.use("/api/v1/posts", createPostsRouter(authenticate, posts));
   app.use("/api/v1/posts", createPostCommentsRouter(authenticate, posts, comments));
   app.use("/api/v1/posts", createReactionsRouter(authenticate, posts, reactions));
+  app.use("/api/v1/posts", createViewsRouter(posts, analytics));
   app.use("/api/v1/comments", createCommentsRouter(authenticate, comments));
   app.use("/api/v1/reports", createReportsRouter(authenticate, reports));
   app.use("/api/v1/search", createSearchRouter(search));
   app.use("/api/v1/tags", createTagsRouter(search));
   app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage));
   app.use("/api/v1/snippets", createSnippetsRouter(snippets));
+  app.use("/api/v1/admin", createAdminRouter(authenticate, admin));
   app.use("/api/v1/internal/verifier", createVerifierRouter(env.VERIFIER_SECRET, verifier));
 
   app.use(notFound);

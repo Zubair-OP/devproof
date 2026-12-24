@@ -33,7 +33,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [x] Phase 5: Runnable code
 - [ ] Phase 6: Daily verification
 - [x] Phase 7: Community features and search
-- [ ] Phase 8: Dashboards, analytics and admin
+- [x] Phase 8: Dashboards, analytics and admin
 - [ ] Phase 9: Security, caching and full testing
 - [ ] Phase 10: Launch
 
@@ -493,7 +493,8 @@ Prefix every route with `/api/v1`. Use one error format everywhere:
 | `POST /posts/:id/views` | Public, rate limited |
 | `GET /me/analytics` | Author |
 | `POST /reports` | Logged in |
-| `/admin/users`, `/admin/posts`, `/admin/comments`, `/admin/reports` | Admin |
+| `GET /admin/users`, `/admin/posts`, `/admin/comments`, `/admin/reports` | Admin |
+| `PATCH /admin/users/:id` (role or ban), `PATCH /admin/reports/:id` (status) | Admin |
 | `GET /internal/verifier/queue`, `POST /internal/verifier/results` | Verifier secret |
 
 Use cursor pagination for lists. Validate every body, query and param with Zod.
@@ -739,10 +740,10 @@ Run it every night and allow manual runs. Do not let two runs overlap. Process 1
 - Admin: users, posts, comments and reports, with a confirmation for every serious action.
 
 **Done when**
-- [ ] Refreshing a post many times counts one view.
-- [ ] Authors see only their own numbers.
-- [ ] Every admin route returns 403 for other roles.
-- [ ] An admin cannot remove the last admin.
+- [x] Refreshing a post many times counts one view.
+- [x] Authors see only their own numbers.
+- [x] Every admin route returns 403 for other roles.
+- [x] An admin cannot remove the last admin.
 
 ## Phase 9: Security, caching and full testing
 

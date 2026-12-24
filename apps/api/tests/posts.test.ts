@@ -91,7 +91,7 @@ describe("who can use the author routes", () => {
     for (const user of [author, await login("ADMIN")]) {
       const { id } = await createPublished();
       const res = await send(user, method, path.replace("ID", id));
-      expect(res.status).toBe(method === "delete" ? 204 : 200);
+      expect(res.status).toBe(method === "delete" || path.endsWith("/archive") ? 204 : 200);
     }
   });
 
@@ -288,9 +288,7 @@ describe("publishing", () => {
 describe("archive and delete", () => {
   it("hides an archived post and brings it back with the same link", async () => {
     const post = await createPublished();
-    expect((await send(author, "post", `/posts/${post.id}/archive`)).body.post.status).toBe(
-      "ARCHIVED",
-    );
+    expect((await send(author, "post", `/posts/${post.id}/archive`)).status).toBe(204);
     expect((await send(null, "get", `/posts/${post.slug}`)).status).toBe(404);
     expect((await send(null, "get", `/posts/${post.id}/versions`)).status).toBe(404);
     expect((await send(null, "get", `/posts/${post.id}/versions/1`)).status).toBe(404);

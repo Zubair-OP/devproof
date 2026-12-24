@@ -17,6 +17,8 @@ const envSchema = z
     VERIFIER_SECRET: z.string().min(32).optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).optional(),
+    // Without it the API works, but it counts no views.
+    VISITOR_HASH_SECRET: z.string().min(32).optional(),
   })
   .transform((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.WEB_ORIGIN) {

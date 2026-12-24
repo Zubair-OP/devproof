@@ -16,6 +16,17 @@ export function requireRole(role: Role): RequestHandler {
 }
 
 /**
+ * Stops a banned user also when they only read. authenticate lets them read, because most of what
+ * they can read is public. The admin pages are not.
+ */
+export const refuseBanned: RequestHandler = (_req, res, next) => {
+  if (currentProfile(res).isBanned) {
+    throw new AppError(403, "ACCOUNT_BANNED", "Your account is banned, so you cannot do this.");
+  }
+  next();
+};
+
+/**
  * Allows only the owner of a resource, and admins when allowAdmin is true.
  * findOwnerId returns null when the resource does not exist.
  */

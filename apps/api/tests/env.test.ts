@@ -35,6 +35,7 @@ describe("loadEnv", () => {
     ["SUPABASE_URL", ""],
     ["SUPABASE_PUBLISHABLE_KEY", ""],
     ["VERIFIER_SECRET", "too-short"],
+    ["VISITOR_HASH_SECRET", "too-short"],
   ])("rejects %s=%s", (name, value) => {
     expect(() => load({ [name]: value })).toThrow(name);
   });

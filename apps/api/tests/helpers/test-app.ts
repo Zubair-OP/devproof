@@ -35,6 +35,7 @@ export async function startTestApp() {
     NODE_ENV: "test",
     SUPABASE_URL: supabase.url,
     VERIFIER_SECRET,
+    VISITOR_HASH_SECRET: "test-visitor-secret-with-32-letters",
   });
   /** Every email that the app sent. */
   const emails: Email[] = [];

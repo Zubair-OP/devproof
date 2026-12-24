@@ -8,6 +8,7 @@ import { HighlightedCode } from "@/components/post/highlighted-code";
 import { PostActions } from "@/components/post/post-actions";
 import { PostMeta } from "@/components/post/post-meta";
 import { renderMarkdown } from "@/components/post/render-markdown";
+import { ViewTracker } from "@/components/post/view-tracker";
 import { VerificationBadge } from "@/components/snippet/verification-badge";
 import { Avatar } from "@/components/ui/avatar";
 import { TagList } from "@/components/ui/tag";
@@ -80,7 +81,9 @@ export default async function PostPage(props: PageProps<"/posts/[slug]">) {
               className="mb-8 aspect-video w-full rounded-sm border object-cover"
             />
           )}
-          {body}
+          <ViewTracker postId={post.id} author={post.author.username}>
+            {body}
+          </ViewTracker>
           <div className="mt-10">
             <PostActions postId={post.id} canReport />
           </div>
