@@ -109,9 +109,7 @@ function CheckDetails({ snippet }: { snippet: SnippetState }) {
       )}
       {shown.output && <PrintedText title="Output" text={shown.output} />}
       <section aria-label={`Last checks of ${snippet.name}`}>
-        <h4 className="font-heading font-semibold">
-          Last {data.length === 1 ? "check" : "checks"}
-        </h4>
+        <p className="font-heading font-semibold">Last {data.length === 1 ? "check" : "checks"}</p>
         <ol className="mt-1">
           {data.map(({ id, result, checkedAt }) => (
             <li
@@ -144,7 +142,7 @@ function Fact({ name, children }: { name: string; children: string }) {
 function PrintedText({ title, text, isError }: { title: string; text: string; isError?: boolean }) {
   return (
     <section aria-label={title}>
-      <h4 className="font-heading font-semibold">{title}</h4>
+      <p className="font-heading font-semibold">{title}</p>
       <pre
         tabIndex={0}
         role="region"

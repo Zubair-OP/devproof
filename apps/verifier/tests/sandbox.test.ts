@@ -111,7 +111,7 @@ describe.skipIf(!process.env.DOCKER_TESTS)("the sandbox", { timeout: 200_000 }, 
     const lines = report.output!.trim().split("\n");
     expect(report.errorMessage).toBeNull();
     expect(lines).toEqual([
-      "HOME,HOSTNAME,NODE_VERSION,NO_COLOR,PATH,YARN_VERSION",
+      "HOME,HOSTNAME,NODE_VERSION,NO_COLOR,PATH,PWD",
       "root: false",
       "0000000000000000 1",
       "false false",

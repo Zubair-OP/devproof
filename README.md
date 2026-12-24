@@ -309,11 +309,12 @@ model Snippet {
   checkEnabled   Boolean       @default(true)
   status         SnippetStatus @default(NOT_CHECKED)
   lastCheckedAt  DateTime?
+  lastTriedAt    DateTime?     // the queue sorts by it, so system errors cannot block it
   version        PostVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
   checks         CheckRun[]
 
   @@unique([versionId, key])
-  @@index([checkEnabled, lastCheckedAt])
+  @@index([checkEnabled, lastTriedAt])
 }
 
 model CheckRun {
@@ -694,12 +695,12 @@ Run it every night and allow manual runs. Do not let two runs overlap. Process 1
 - The API may be asleep on a free host. Retry the fetch and report steps with a delay.
 
 **Done when**
-- [ ] A working snippet gets Working and a snippet that throws gets Broken.
-- [ ] An infinite loop is stopped and does not block other snippets.
-- [ ] Test snippets cannot reach the internet or read any secret.
-- [ ] An npm outage does not mark good code as broken.
+- [x] A working snippet gets Working and a snippet that throws gets Broken.
+- [x] An infinite loop is stopped and does not block other snippets.
+- [x] Test snippets cannot reach the internet or read any secret.
+- [x] An npm outage does not mark good code as broken.
 - [ ] Exactly one email is sent when a snippet breaks.
-- [ ] Fixing and publishing the post returns the badge to Working after the next check.
+- [x] Fixing and publishing the post returns the badge to Working after the next check.
 
 ## Phase 7: Community features and search
 

@@ -67,6 +67,8 @@ The signature element. It looks like an inspection stamp: an icon cell and a tex
 
 Icon, word and frame all change, so the badge never depends on color alone. It shows the real time of the last check and never says "checked today".
 
+On a post page every runnable block has its own badge in a strip below the code, with a "Check details" button. The badge at the top of the post stands next to a summary in words, such as "3 of 4 examples working, 1 broken". A check that failed on our side is called "Could not check" and uses `unchecked`, never `broken`.
+
 ## Runnable block
 
 A code block with Run, Reset and Copy in its header. Run is the only filled button and becomes Stop while the code runs.

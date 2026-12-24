@@ -5,3 +5,5 @@ Ideas that are not in the build plan go here, so they do not slip into the curre
 - Delete images from Supabase Storage when their post is deleted or the image is replaced. Now they stay in the bucket.
 - Warn when the same draft is open in two tabs. Now the last save wins.
 - Restore an old version from the history page.
+- Delete old rows of CheckRun. Each can hold 10 KB of output, and readers only see the last 10.
+- Send the email about broken code later when Resend was down. Now it tries 3 times and gives up.
