@@ -29,6 +29,12 @@ enum SnippetStatus {
   BROKEN
 }
 
+enum CheckResult {
+  PASSED
+  FAILED
+  SYSTEM_ERROR
+}
+
 model Profile {
   id          String   @id @db.Uuid // same ID as the Supabase Auth user
   username    String   @unique
@@ -94,11 +100,32 @@ model Snippet {
   expectedOutput String?
   checkEnabled   Boolean       @default(true)
   status         SnippetStatus @default(NOT_CHECKED)
-  lastCheckedAt  DateTime?
+  lastCheckedAt  DateTime? // the last real check, which readers see
+  lastTriedAt    DateTime? // also moves when a check failed on our side. The queue sorts by it
   version        PostVersion   @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  checks         CheckRun[]
 
   @@unique([versionId, key])
-  @@index([checkEnabled, lastCheckedAt])
+  @@index([checkEnabled, lastTriedAt])
+}
+
+// One check of one snippet. output and errorMessage come from the code of the author.
+model CheckRun {
+  id               String      @id @default(uuid()) @db.Uuid
+  snippetId        String      @db.Uuid
+  runId            String
+  result           CheckResult
+  output           String?
+  errorMessage     String?
+  nodeVersion      String?
+  resolvedPackages Json?
+  durationMs       Int?
+  alertSentAt      DateTime?
+  createdAt        DateTime    @default(now())
+  snippet          Snippet     @relation(fields: [snippetId], references: [id], onDelete: Cascade)
+
+  @@unique([snippetId, runId])
+  @@index([snippetId, createdAt])
 }
 
 model Tag {

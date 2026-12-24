@@ -1,0 +1,97 @@
+name: Verify snippets
+
+# Every night: get the published code, run it in Docker, send the results to the API.
+# The job that runs the code of authors has no secret. See docs/learn/phase-6.md
+
+on:
+  schedule:
+    # 21:17 UTC is 02:17 in Pakistan. GitHub is busiest at the full hour, so runs start late there.
+    - cron: "17 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second run waits until the first one is done.
+concurrency:
+  group: verify-snippets
+  cancel-in-progress: false
+
+env:
+  # A new attempt of the same run is a new check.
+  RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      count: ${{ steps.fetch.outputs.count }}
+      run-id: ${{ env.RUN_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: fetch
+        run: node apps/verifier/src/fetch.ts
+        env:
+          API_URL: ${{ vars.API_URL }}
+          VERIFIER_SECRET: ${{ secrets.VERIFIER_SECRET }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: queue
+          path: queue.json
+          retention-days: 1
+
+  # No secret may ever be added to this job.
+  run:
+    needs: fetch
+    if: needs.fetch.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: queue
+      - run: node apps/verifier/src/run.ts
+      # Also after a crash, because the snippets before it have a result.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: results
+          path: results.json
+          retention-days: 1
+
+  report:
+    needs: [fetch, run]
+    if: ${{ !cancelled() && needs.fetch.result == 'success' && needs.run.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: results
+      - run: node apps/verifier/src/report.ts
+        env:
+          # The ID that the snippets were given to, also when only this job runs again.
+          RUN_ID: ${{ needs.fetch.outputs.run-id }}
+          API_URL: ${{ vars.API_URL }}
+          VERIFIER_SECRET: ${{ secrets.VERIFIER_SECRET }}

@@ -27,7 +27,7 @@ const samplePost: PublicPostSummary = {
   tags: ["node", "cli"],
   author: { username: "omar-farooq", displayName: "Omar Farooq", bio: null, avatarUrl: null },
   readingMinutes: 1,
-  check: { status: "BROKEN", checkedAt: "2026-12-22T02:11:00Z" },
+  check: { status: "BROKEN", checkedAt: "2026-12-22T02:11:00Z", working: 2, broken: 1, total: 3 },
 };
 
 /** All components in one place, to check them by eye. It does not exist in production. */

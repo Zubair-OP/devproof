@@ -15,6 +15,8 @@ const app = createApp({
   prisma: createPrisma(env.DATABASE_URL),
   storage: createStorage(env),
   verifyToken: async () => null,
+  sendEmail: null,
+  findUserEmail: async () => "",
 });
 
 describe("health", () => {

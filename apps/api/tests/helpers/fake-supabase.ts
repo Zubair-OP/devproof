@@ -15,11 +15,13 @@ interface TokenOptions {
   key?: KeyObject;
 }
 
+const USER_PATH = "/auth/v1/admin/users/";
 const SIGN_PATH = "/storage/v1/object/upload/sign/";
 
 /**
  * Serves public keys like Supabase Auth and signs tokens with the matching private key.
  * It also signs upload links like Supabase Storage, but only for the secret key.
+ * Every user has an email address, which also only the secret key can read.
  * The real Supabase client runs against it, so the tests need no Supabase project.
  */
 export async function startFakeSupabase() {
@@ -31,6 +33,12 @@ export async function startFakeSupabase() {
       const path = req.url.slice(SIGN_PATH.length);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ url: `/object/upload/sign/${path}?token=test-token` }));
+      return;
+    }
+    if (req.url?.startsWith(USER_PATH) && req.headers.apikey === "sb_secret_test") {
+      const id = req.url.slice(USER_PATH.length);
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ id, email: `${id}@devproof.test` }));
       return;
     }
     const isKeys = req.url?.endsWith("/.well-known/jwks.json");

@@ -1,3 +1,4 @@
+export * from "./schemas/check.js";
 export * from "./schemas/post.js";
 export * from "./schemas/profile.js";
 export * from "./snippets/parse-snippets.js";

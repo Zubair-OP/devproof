@@ -35,7 +35,9 @@ export default async function setup(project: TestProject) {
   await postgres.initialise();
   await postgres.start();
 
-  const databaseUrl = `postgresql://postgres:test@127.0.0.1:${port}/postgres`;
+  // Each test file makes its own copy of this database. See test-app.ts
+  const databaseUrl = `postgresql://postgres:test@127.0.0.1:${port}/template`;
+  await postgres.createDatabase("template");
   execFileSync("npx prisma migrate deploy", {
     shell: true,
     env: { ...process.env, DIRECT_URL: databaseUrl },

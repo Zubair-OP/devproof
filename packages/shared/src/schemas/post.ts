@@ -74,7 +74,6 @@ export interface SignedUpload {
   publicUrl: string;
 }
 
-/** One row of GET /me/posts. */
 export interface PostSummary {
   id: string;
   slug: string;
@@ -82,6 +81,12 @@ export interface PostSummary {
   status: PostStatus;
   publishedAt: string | null;
   updatedAt: string;
+}
+
+/** One row of GET /me/posts. */
+export interface OwnPostSummary extends PostSummary {
+  /** Names of the blocks that failed the last check, in the version readers see. */
+  brokenSnippets: string[];
 }
 
 /** The author's own copy, with the draft. */
@@ -106,7 +111,26 @@ export interface PublicPostSummary {
   author: PublicProfile;
   readingMinutes: number;
   /** The result for all runnable blocks together. Null when the post has none. */
-  check: { status: SnippetStatus; checkedAt: string | null } | null;
+  check: PostCheck | null;
+}
+
+export interface PostCheck {
+  status: SnippetStatus;
+  checkedAt: string | null;
+  /** How many blocks work, how many are broken, and how many there are. */
+  working: number;
+  broken: number;
+  total: number;
+}
+
+/** The last result of one runnable block. */
+export interface SnippetState {
+  id: string;
+  name: string;
+  status: SnippetStatus;
+  checkedAt: string | null;
+  /** False when the author wrote check=off. */
+  checkEnabled: boolean;
 }
 
 /** What GET /posts/:slug returns. */
@@ -115,6 +139,7 @@ export interface PublicPost extends PublicPostSummary {
   coverImageUrl: string | null;
   content: string;
   version: number;
+  snippets: SnippetState[];
 }
 
 export interface VersionSummary {

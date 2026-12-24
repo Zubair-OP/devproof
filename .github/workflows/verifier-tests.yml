@@ -1,0 +1,52 @@
+name: Verifier tests
+
+# The tests of the sandbox need Docker, so they are not a part of "npm test".
+
+on:
+  push:
+    paths:
+      - .github/workflows/verifier-tests.yml
+      - apps/verifier/**
+      - apps/api/src/modules/verifier/**
+      - apps/api/tests/pipeline.test.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOCKER_TESTS: "1"
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm test -w @devproof/verifier
+
+  nightly-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm test -w @devproof/api -- tests/pipeline.test.ts

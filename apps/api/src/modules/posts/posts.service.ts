@@ -2,15 +2,22 @@ import { randomUUID } from "node:crypto";
 import {
   parseSnippets,
   type EditablePost,
+  type OwnPostSummary,
+  type ParsedSnippet,
+  type PostCheck,
   type PostSummary,
   type PostVersion,
   type PublicPost,
   type PublicPostSummary,
-  type SnippetStatus,
+  type SnippetState,
   type UpdatePostInput,
   type VersionSummary,
 } from "@devproof/shared";
-import { Prisma as PrismaErrors, type Profile } from "../../generated/prisma/client.js";
+import {
+  Prisma as PrismaErrors,
+  type Profile,
+  type Snippet,
+} from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/app-error.js";
 import type { Prisma } from "../../lib/prisma.js";
 import { slugify, withRandomEnd } from "../../lib/slug.js";
@@ -25,6 +32,21 @@ const summaryFields = {
   status: true,
   publishedAt: true,
   updatedAt: true,
+} as const;
+
+const brokenSnippets = { status: "BROKEN" } as const;
+const ownFields = {
+  ...summaryFields,
+  publishedVersion: {
+    select: {
+      snippets: { where: brokenSnippets, select: { key: true }, orderBy: { key: "asc" } },
+    },
+  },
+} as const;
+/** Posts that readers see with a Broken badge. */
+const isBroken = {
+  status: "PUBLISHED",
+  publishedVersion: { snippets: { some: brokenSnippets } },
 } as const;
 
 const editableFields = {
@@ -50,7 +72,10 @@ const publicFields = {
       coverImageUrl: true,
       content: true,
       createdAt: true,
-      snippets: { select: { status: true, lastCheckedAt: true } },
+      snippets: {
+        select: { id: true, key: true, status: true, lastCheckedAt: true, checkEnabled: true },
+        orderBy: { lastCheckedAt: "asc" },
+      },
     },
   },
 } as const;
@@ -58,6 +83,7 @@ const publicFields = {
 const versionFields = { number: true, title: true, changeNote: true, createdAt: true } as const;
 
 type SummaryRow = PrismaErrors.PostGetPayload<{ select: typeof summaryFields }>;
+type OwnRow = PrismaErrors.PostGetPayload<{ select: typeof ownFields }>;
 type EditableRow = PrismaErrors.PostGetPayload<{ select: typeof editableFields }>;
 type PublicRow = PrismaErrors.PostGetPayload<{ select: typeof publicFields }>;
 type VersionRow = PrismaErrors.PostVersionGetPayload<{ select: typeof versionFields }>;
@@ -70,6 +96,13 @@ const toSummary = (row: SummaryRow): PostSummary => ({
   status: row.status,
   publishedAt: row.publishedAt?.toISOString() ?? null,
   updatedAt: row.updatedAt.toISOString(),
+});
+
+const toOwnSummary = (row: OwnRow): OwnPostSummary => ({
+  ...toSummary(row),
+  // An archived post has no badge that anyone can see.
+  brokenSnippets:
+    row.status === "PUBLISHED" ? (row.publishedVersion?.snippets ?? []).map(({ key }) => key) : [],
 });
 
 const toEditable = (row: EditableRow): EditablePost => ({
@@ -95,14 +128,22 @@ interface PublicListOptions {
   cursor?: { publishedAt: Date; id: string };
 }
 
-/** One broken snippet makes the whole post Broken. */
-function toCheck(snippets: { status: SnippetStatus; lastCheckedAt: Date | null }[]) {
-  const shown =
-    snippets.find(({ status }) => status === "BROKEN") ??
-    snippets.find(({ status }) => status === "WORKING") ??
-    snippets[0];
+/**
+ * One broken snippet makes the whole post Broken. The snippets come oldest check first, so the time
+ * on the badge is never newer than the check of any block with that status.
+ */
+function toCheck(snippets: SnippetState[]): PostCheck | null {
+  const broken = snippets.filter(({ status }) => status === "BROKEN");
+  const working = snippets.filter(({ status }) => status === "WORKING");
+  const shown = broken[0] ?? working[0] ?? snippets[0];
   if (!shown) return null;
-  return { status: shown.status, checkedAt: shown.lastCheckedAt?.toISOString() ?? null };
+  return {
+    status: shown.status,
+    checkedAt: shown.checkedAt,
+    working: working.length,
+    broken: broken.length,
+    total: snippets.length,
+  };
 }
 
 /** At 200 words a minute, code included. */
@@ -112,8 +153,14 @@ const readingMinutes = (content: string) =>
 /** Null for a post that readers cannot see. */
 function toPublic(row: PublicRow | null): PublicPost | null {
   if (!row?.publishedVersion || !row.publishedAt) return null;
-  const { title, excerpt, coverImageUrl, content, number, createdAt, snippets } =
-    row.publishedVersion;
+  const { title, excerpt, coverImageUrl, content, number, createdAt } = row.publishedVersion;
+  const snippets = row.publishedVersion.snippets.map((snippet) => ({
+    id: snippet.id,
+    name: snippet.key,
+    status: snippet.status,
+    checkedAt: snippet.lastCheckedAt?.toISOString() ?? null,
+    checkEnabled: snippet.checkEnabled,
+  }));
   return {
     id: row.id,
     slug: row.slug,
@@ -128,6 +175,7 @@ function toPublic(row: PublicRow | null): PublicPost | null {
     author: row.author,
     readingMinutes: readingMinutes(content),
     check: toCheck(snippets),
+    snippets,
   };
 }
 
@@ -172,16 +220,27 @@ export function createPostService(prisma: Prisma, storage: Storage) {
       return toEditable(row);
     },
 
+    /** Posts with broken code first, then the rest. Both by last edit. */
     async listOwn(authorId: string, cursor?: string) {
-      const rows = await prisma.post.findMany({
-        where: { authorId },
-        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-        // One row more than a page shows if there is a next page.
-        take: PAGE_SIZE + 1,
-        ...(cursor && { cursor: { id: cursor }, skip: 1 }),
-        select: summaryFields,
-      });
-      const posts = rows.slice(0, PAGE_SIZE).map(toSummary);
+      const find = (where: PrismaErrors.PostWhereInput, take: number, after?: string) =>
+        prisma.post.findMany({
+          where: { authorId, ...where },
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          take,
+          ...(after && { cursor: { id: after }, skip: 1 }),
+          select: ownFields,
+        });
+
+      // The cursor is the last post of the page before. It tells in which part to go on.
+      const inBrokenPart =
+        !cursor || (await prisma.post.count({ where: { id: cursor, authorId, ...isBroken } })) > 0;
+      // One row more than a page shows if there is a next page.
+      const rows = inBrokenPart ? await find(isBroken, PAGE_SIZE + 1, cursor) : [];
+      const room = PAGE_SIZE + 1 - rows.length;
+      if (room > 0) {
+        rows.push(...(await find({ NOT: isBroken }, room, inBrokenPart ? undefined : cursor)));
+      }
+      const posts = rows.slice(0, PAGE_SIZE).map(toOwnSummary);
       return { posts, nextCursor: rows.length > PAGE_SIZE ? (posts.at(-1)?.id ?? null) : null };
     },
 
@@ -335,7 +394,10 @@ async function publishInside(
   await tx.$queryRaw`SELECT id FROM "Post" WHERE id = ${id}::uuid FOR UPDATE`;
   const post = await tx.post.findUnique({
     where: { id },
-    include: { publishedVersion: true, tags: { select: { tag: { select: { name: true } } } } },
+    include: {
+      publishedVersion: { include: { snippets: true } },
+      tags: { select: { tag: { select: { name: true } } } },
+    },
   });
   if (!post) throw postNotFound();
 
@@ -379,12 +441,13 @@ async function publishInside(
       ...draft,
       changeNote: changeNote || null,
       snippets: {
-        create: snippets.map(({ name, code, packages, expectedOutput, checkEnabled }) => ({
-          key: name,
-          code,
-          packages,
-          expectedOutput,
-          checkEnabled,
+        create: snippets.map((snippet) => ({
+          key: snippet.name,
+          code: snippet.code,
+          packages: snippet.packages,
+          expectedOutput: snippet.expectedOutput,
+          checkEnabled: snippet.checkEnabled,
+          ...lastCheckOf(snippet, live?.snippets ?? []),
         })),
       },
     },
@@ -406,6 +469,20 @@ async function publishInside(
     select: editableFields,
   });
   return toEditable(row);
+}
+
+/** A block that did not change keeps its badge and time. A changed block waits for a new check. */
+function lastCheckOf(snippet: ParsedSnippet, before: Snippet[]) {
+  const same =
+    snippet.checkEnabled &&
+    before.find(
+      (old) =>
+        old.code === snippet.code &&
+        old.expectedOutput === snippet.expectedOutput &&
+        old.packages.toSorted().join() === snippet.packages.toSorted().join(),
+    );
+  if (!same) return {};
+  return { status: same.status, lastCheckedAt: same.lastCheckedAt, lastTriedAt: same.lastTriedAt };
 }
 
 async function findFreeSlug(tx: Transaction, title: string): Promise<string> {

@@ -13,6 +13,10 @@ const envSchema = z
     SUPABASE_URL: z.url({ protocol: /^https?$/ }),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
     SUPABASE_SECRET_KEY: z.string().min(1),
+    // Optional, so the API also starts before the daily check and its emails are set up.
+    VERIFIER_SECRET: z.string().min(32).optional(),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(1).optional(),
   })
   .transform((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.WEB_ORIGIN) {

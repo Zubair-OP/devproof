@@ -34,6 +34,7 @@ describe("loadEnv", () => {
     ["DATABASE_URL", "mysql://localhost/db"],
     ["SUPABASE_URL", ""],
     ["SUPABASE_PUBLISHABLE_KEY", ""],
+    ["VERIFIER_SECRET", "too-short"],
   ])("rejects %s=%s", (name, value) => {
     expect(() => load({ [name]: value })).toThrow(name);
   });

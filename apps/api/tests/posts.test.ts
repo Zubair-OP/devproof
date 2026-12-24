@@ -392,7 +392,7 @@ describe("the public post list", () => {
     const page = await list(`author=${user.username}`);
     expect(titles(page)).toEqual(["Second", "First"]);
     expect(page.nextCursor).toBeNull();
-    expect(page.posts[0]?.check).toEqual({ status: "NOT_CHECKED", checkedAt: null });
+    expect(page.posts[0]?.check).toMatchObject({ status: "NOT_CHECKED", total: 1 });
     expect(page.posts[1]).toEqual({
       slug: first.slug,
       title: "First",

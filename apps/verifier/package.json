@@ -1,0 +1,14 @@
+{
+  "name": "@devproof/verifier",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@devproof/shared": "^0.0.0",
+    "vitest": "^5.1.2"
+  }
+}

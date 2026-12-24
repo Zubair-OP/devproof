@@ -3,31 +3,57 @@ import { inject } from "vitest";
 import { createApp } from "../../src/app.js";
 import { loadEnv } from "../../src/config/env.js";
 import type { Role } from "../../src/generated/prisma/client.js";
+import type { Email } from "../../src/lib/email.js";
 import { createLogger } from "../../src/lib/logger.js";
 import { createPrisma } from "../../src/lib/prisma.js";
 import { createStorage } from "../../src/lib/storage.js";
 import { createTokenVerifier } from "../../src/lib/token-verifier.js";
+import { createUserEmailFinder } from "../../src/lib/user-email.js";
 import { requiredEnv } from "./env.js";
 import { startFakeSupabase } from "./fake-supabase.js";
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
+export const VERIFIER_SECRET = "test-secret-with-32-letters-or-more";
+
+/** A copy of the empty database, so test files that run at the same time do not see each other. */
+async function createDatabase(): Promise<string> {
+  const url = new URL(inject("databaseUrl"));
+  const name = `test_${randomUUID().replaceAll("-", "")}`;
+  const server = createPrisma(new URL("/postgres", url).href);
+  await server.$executeRawUnsafe(`CREATE DATABASE ${name} TEMPLATE template`);
+  await server.$disconnect();
+  return new URL(`/${name}`, url).href;
+}
+
 /** The whole app on the test database, with a fake Supabase. */
 export async function startTestApp() {
-  const prisma = createPrisma(inject("databaseUrl"));
+  const prisma = createPrisma(await createDatabase());
   const supabase = await startFakeSupabase();
-  const env = loadEnv({ ...requiredEnv, NODE_ENV: "test", SUPABASE_URL: supabase.url });
+  const env = loadEnv({
+    ...requiredEnv,
+    NODE_ENV: "test",
+    SUPABASE_URL: supabase.url,
+    VERIFIER_SECRET,
+  });
+  /** Every email that the app sent. */
+  const emails: Email[] = [];
   const parts = {
     env,
     logger: createLogger(env),
     prisma,
     storage: createStorage(env),
     verifyToken: createTokenVerifier(env),
+    findUserEmail: createUserEmailFinder(env),
+    sendEmail: async (email: Email) => {
+      emails.push(email);
+    },
   };
 
   return {
     ...parts,
     supabase,
+    emails,
     app: createApp(parts),
 
     /** Creates a logged in user with the given role. */

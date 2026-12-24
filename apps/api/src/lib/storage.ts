@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { IMAGE_MAX_BYTES, IMAGE_TYPES, type SignedUpload } from "@devproof/shared";
-import { createClient } from "@supabase/supabase-js";
 import type { Env } from "../config/env.js";
 import { AppError } from "./app-error.js";
+import { createSupabaseAdmin } from "./supabase-admin.js";
 
 const BUCKET = "post-images";
 
@@ -20,10 +20,7 @@ const EXTENSIONS: Record<(typeof IMAGE_TYPES)[number], string> = {
 };
 
 export function createStorage(env: Pick<Env, "SUPABASE_URL" | "SUPABASE_SECRET_KEY">) {
-  // The secret key can do everything in the Supabase project, so it stays in this file.
-  const { storage } = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
+  const { storage } = createSupabaseAdmin(env);
   const bucket = storage.from(BUCKET);
 
   return {
