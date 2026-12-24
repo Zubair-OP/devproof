@@ -7,19 +7,14 @@ import {
 import type { Request, RequestHandler } from "express";
 import { z } from "zod";
 import type { Profile } from "../../generated/prisma/client.js";
+import { dateCursorSchema } from "../../lib/cursor.js";
 import { currentProfile } from "../../middleware/authenticate.js";
 import { parseInput } from "../../middleware/validate.js";
 import type { PostService } from "./posts.service.js";
 
 const postListQuery = z.object({ cursor: z.uuid().optional() });
 const publicListQuery = z.object({
-  // "date_id", as the list returns it.
-  cursor: z
-    .string()
-    .transform((value) => value.split("_"))
-    .pipe(z.tuple([z.iso.datetime(), z.uuid()]))
-    .transform(([date, id]) => ({ publishedAt: new Date(date), id }))
-    .optional(),
+  cursor: dateCursorSchema.optional(),
   tag: tagSchema.optional(),
   author: usernameSchema.optional(),
 });

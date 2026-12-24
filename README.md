@@ -32,7 +32,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [x] Phase 4: Public pages, basic SEO and first deploy
 - [x] Phase 5: Runnable code
 - [ ] Phase 6: Daily verification
-- [ ] Phase 7: Community features and search
+- [x] Phase 7: Community features and search
 - [ ] Phase 8: Dashboards, analytics and admin
 - [ ] Phase 9: Security, caching and full testing
 - [ ] Phase 10: Launch
@@ -295,8 +295,10 @@ model PostVersion {
   post         Post      @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
   publishedFor Post?     @relation("PublishedVersion")
   snippets     Snippet[]
+  search       Unsupported("tsvector")? // PostgreSQL fills it from title, excerpt and content
 
   @@unique([postId, number])
+  @@index([search], type: Gin)
 }
 
 model Snippet {
@@ -368,6 +370,7 @@ model Comment {
   reports   Report[]
 
   @@index([postId, createdAt])
+  @@index([parentId, createdAt])
 }
 
 model Like {
@@ -409,12 +412,15 @@ model Report {
   postId     String?      @db.Uuid
   commentId  String?      @db.Uuid
   reason     String
+  note       String?
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now())
   reporter   Profile      @relation(fields: [reporterId], references: [id])
   post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
   comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
+  @@unique([postId, reporterId]) // one report for each user and post, also for comments
+  @@unique([commentId, reporterId])
   @@index([status])
 }
 ```
@@ -479,6 +485,7 @@ Prefix every route with `/api/v1`. Use one error format everywhere:
 | `GET /posts/:id/comments` | Public |
 | `POST /posts/:id/comments` | Logged in |
 | `PATCH /comments/:id`, `DELETE /comments/:id` | Owner, admin can delete |
+| `GET /posts/:id/reactions` (like count, and the own choice of a logged in user) | Public |
 | `PUT` and `DELETE /posts/:id/like` | Logged in |
 | `PUT` and `DELETE /posts/:id/bookmark` | Logged in |
 | `GET /me/bookmarks` | Logged in |
@@ -716,9 +723,9 @@ Run it every night and allow manual runs. Do not let two runs overlap. Process 1
 - Bookmarks page.
 
 **Done when**
-- [ ] Double clicking Like creates one like.
-- [ ] Search never returns drafts.
-- [ ] Comment text cannot run scripts.
+- [x] Double clicking Like creates one like.
+- [x] Search never returns drafts.
+- [x] Comment text cannot run scripts.
 
 ## Phase 8: Dashboards, analytics and admin
 

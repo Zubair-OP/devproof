@@ -78,6 +78,15 @@ A code block with Run, Reset and Copy in its header. Run is the only filled butt
 - Errors use `broken` and start with a word such as "Error" or "TypeError".
 - Format errors in the post editor stand under their line, with a 3px `broken` rule on the left.
 
+## Comments, likes and search
+
+- Like and Bookmark are ghost buttons under the title and again after the text. When they are on, the icon is filled, so they do not depend on color alone. The label never changes.
+- Report is only after the text, so it does not stand in the way of reading.
+- Comments stay inside `max-w-prose` with a 1px rule between threads. Replies stand behind a 3px rule on the left.
+- A comment that is still being sent says "Sending" where its date goes. When it fails, its text comes back into the form with the error below it.
+- The photo in the header opens a menu with Bookmarks, Your posts, Settings and Log out.
+- Search has one form with visible labels. The search and its filters are in the address, so the link can be shared.
+
 ## States
 
 - Loading: skeleton in the same shape as the content.

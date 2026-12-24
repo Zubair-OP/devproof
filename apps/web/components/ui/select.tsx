@@ -8,17 +8,21 @@ import { fieldStyles } from "@/components/ui/input";
 interface SelectProps {
   id: string;
   options: { value: string; label: string }[];
+  /** The name in a form that is sent without JavaScript code of our own. */
+  name?: string;
+  /** Use value to control it, or defaultValue to let it keep its own choice. */
+  value?: string;
   defaultValue?: string;
   placeholder?: string;
   onValueChange?: (value: string) => void;
 }
 
 /** One choice from a short list. The label above it should be connected with `id`. */
-export function Select({ id, options, defaultValue, placeholder, onValueChange }: SelectProps) {
+export function Select({ id, options, placeholder, onValueChange, ...choice }: SelectProps) {
   return (
     <SelectPrimitive.Root
       items={options}
-      defaultValue={defaultValue}
+      {...choice}
       onValueChange={(value) => value !== null && onValueChange?.(value)}
     >
       <SelectPrimitive.Trigger

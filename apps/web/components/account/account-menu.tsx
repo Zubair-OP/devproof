@@ -1,17 +1,18 @@
 "use client";
 
 import { cn } from "cn";
-import { LogOutIcon } from "lucide-react";
+import { BookmarkIcon, FileTextIcon, LogOutIcon, SettingsIcon } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Avatar } from "@/components/ui/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { Menu, MenuContent, MenuItem, MenuLink, MenuTrigger } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authMessage } from "@/lib/auth-errors";
 import { createClient } from "@/lib/supabase/client";
 import { useMe } from "@/lib/use-me";
 
-/** Shows "Log in" to visitors, and the settings link and log out button to users. */
+/** Shows "Log in" to visitors, and a menu behind the photo to users. */
 export function AccountMenu() {
   const { data: me, isPending, isError } = useMe();
 
@@ -38,15 +39,31 @@ export function AccountMenu() {
   }
 
   return (
-    <>
-      {/* Without a profile the API is down. The settings page explains that. */}
-      <Link href="/settings" className="mx-1 rounded-sm">
-        <span className="sr-only">Settings</span>
+    <Menu>
+      <MenuTrigger aria-label="Your account" className="mx-1 rounded-sm">
         <Avatar name={me?.displayName ?? "?"} src={me?.avatarUrl ?? undefined} />
-      </Link>
-      <Button variant="ghost" size="icon" aria-label="Log out" onClick={logOut}>
-        <LogOutIcon aria-hidden />
-      </Button>
-    </>
+      </MenuTrigger>
+      <MenuContent>
+        <MenuLink href="/bookmarks">
+          <BookmarkIcon aria-hidden />
+          Bookmarks
+        </MenuLink>
+        {me?.role !== "READER" && (
+          <MenuLink href="/editor">
+            <FileTextIcon aria-hidden />
+            Your posts
+          </MenuLink>
+        )}
+        {/* Without a profile the API is down. The settings page explains that. */}
+        <MenuLink href="/settings">
+          <SettingsIcon aria-hidden />
+          Settings
+        </MenuLink>
+        <MenuItem onClick={() => void logOut()}>
+          <LogOutIcon aria-hidden />
+          Log out
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   );
 }

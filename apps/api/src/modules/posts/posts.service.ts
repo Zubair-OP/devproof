@@ -4,12 +4,9 @@ import {
   type EditablePost,
   type OwnPostSummary,
   type ParsedSnippet,
-  type PostCheck,
   type PostSummary,
   type PostVersion,
   type PublicPost,
-  type PublicPostSummary,
-  type SnippetState,
   type UpdatePostInput,
   type VersionSummary,
 } from "@devproof/shared";
@@ -19,9 +16,11 @@ import {
   type Snippet,
 } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/app-error.js";
+import { toDateCursor, type DateCursor } from "../../lib/cursor.js";
 import type { Prisma } from "../../lib/prisma.js";
 import { slugify, withRandomEnd } from "../../lib/slug.js";
 import type { Storage } from "../../lib/storage.js";
+import { publicFields, toPublic, toPublicSummary } from "./public-post.js";
 
 const PAGE_SIZE = 20;
 
@@ -58,34 +57,11 @@ const editableFields = {
   publishedVersion: { select: { number: true } },
 } as const;
 
-const publicFields = {
-  id: true,
-  slug: true,
-  publishedAt: true,
-  tags: { select: { tag: { select: { name: true } } }, orderBy: { tag: { name: "asc" } } },
-  author: { select: { username: true, displayName: true, bio: true, avatarUrl: true } },
-  publishedVersion: {
-    select: {
-      number: true,
-      title: true,
-      excerpt: true,
-      coverImageUrl: true,
-      content: true,
-      createdAt: true,
-      snippets: {
-        select: { id: true, key: true, status: true, lastCheckedAt: true, checkEnabled: true },
-        orderBy: { lastCheckedAt: "asc" },
-      },
-    },
-  },
-} as const;
-
 const versionFields = { number: true, title: true, changeNote: true, createdAt: true } as const;
 
 type SummaryRow = PrismaErrors.PostGetPayload<{ select: typeof summaryFields }>;
 type OwnRow = PrismaErrors.PostGetPayload<{ select: typeof ownFields }>;
 type EditableRow = PrismaErrors.PostGetPayload<{ select: typeof editableFields }>;
-type PublicRow = PrismaErrors.PostGetPayload<{ select: typeof publicFields }>;
 type VersionRow = PrismaErrors.PostVersionGetPayload<{ select: typeof versionFields }>;
 type Transaction = PrismaErrors.TransactionClient;
 
@@ -124,81 +100,11 @@ const toVersionSummary = (row: VersionRow): VersionSummary => ({
 interface PublicListOptions {
   tag?: string;
   author?: string;
-  /** The date and ID of the last post of the page before. */
-  cursor?: { publishedAt: Date; id: string };
+  /** The last post of the page before. */
+  cursor?: DateCursor;
 }
 
-/**
- * One broken snippet makes the whole post Broken. The snippets come oldest check first, so the time
- * on the badge is never newer than the check of any block with that status.
- */
-function toCheck(snippets: SnippetState[]): PostCheck | null {
-  const broken = snippets.filter(({ status }) => status === "BROKEN");
-  const working = snippets.filter(({ status }) => status === "WORKING");
-  const shown = broken[0] ?? working[0] ?? snippets[0];
-  if (!shown) return null;
-  return {
-    status: shown.status,
-    checkedAt: shown.checkedAt,
-    working: working.length,
-    broken: broken.length,
-    total: snippets.length,
-  };
-}
-
-/** At 200 words a minute, code included. */
-const readingMinutes = (content: string) =>
-  Math.max(1, Math.round(content.split(/\s+/).filter(Boolean).length / 200));
-
-/** Null for a post that readers cannot see. */
-function toPublic(row: PublicRow | null): PublicPost | null {
-  if (!row?.publishedVersion || !row.publishedAt) return null;
-  const { title, excerpt, coverImageUrl, content, number, createdAt } = row.publishedVersion;
-  const snippets = row.publishedVersion.snippets.map((snippet) => ({
-    id: snippet.id,
-    name: snippet.key,
-    status: snippet.status,
-    checkedAt: snippet.lastCheckedAt?.toISOString() ?? null,
-    checkEnabled: snippet.checkEnabled,
-  }));
-  return {
-    id: row.id,
-    slug: row.slug,
-    title,
-    excerpt,
-    coverImageUrl,
-    content,
-    version: number,
-    publishedAt: row.publishedAt.toISOString(),
-    updatedAt: createdAt.toISOString(),
-    tags: row.tags.map(({ tag }) => tag.name),
-    author: row.author,
-    readingMinutes: readingMinutes(content),
-    check: toCheck(snippets),
-    snippets,
-  };
-}
-
-/** Only the fields that a list needs, without the content. */
-function toPublicSummary(row: PublicRow): PublicPostSummary[] {
-  const post = toPublic(row);
-  if (!post) return [];
-  return [
-    {
-      slug: post.slug,
-      title: post.title,
-      excerpt: post.excerpt,
-      publishedAt: post.publishedAt,
-      updatedAt: post.updatedAt,
-      tags: post.tags,
-      author: post.author,
-      readingMinutes: post.readingMinutes,
-      check: post.check,
-    },
-  ];
-}
-
-const postNotFound = () => new AppError(404, "POST_NOT_FOUND", "This post does not exist.");
+export const postNotFound = () => new AppError(404, "POST_NOT_FOUND", "This post does not exist.");
 
 const isDuplicate = (error: unknown) =>
   error instanceof PrismaErrors.PrismaClientKnownRequestError && error.code === "P2002";
@@ -312,8 +218,8 @@ export function createPostService(prisma: Prisma, storage: Storage) {
           // Everything after the cursor. It works even when that post is gone in the meantime.
           ...(cursor && {
             OR: [
-              { publishedAt: { lt: cursor.publishedAt } },
-              { publishedAt: cursor.publishedAt, id: { lt: cursor.id } },
+              { publishedAt: { lt: cursor.date } },
+              { publishedAt: cursor.date, id: { lt: cursor.id } },
             ],
           }),
         },
@@ -327,7 +233,7 @@ export function createPostService(prisma: Prisma, storage: Storage) {
         posts: page.flatMap(toPublicSummary),
         nextCursor:
           rows.length > PAGE_SIZE && last?.publishedAt
-            ? `${last.publishedAt.toISOString()}_${last.id}`
+            ? toDateCursor(last.publishedAt, last.id)
             : null,
       };
     },
@@ -341,6 +247,12 @@ export function createPostService(prisma: Prisma, storage: Storage) {
       );
       if (!post) throw postNotFound();
       return post;
+    },
+
+    /** Stops with a 404 when readers cannot see this post. */
+    async checkPublished(id: string): Promise<void> {
+      const count = await prisma.post.count({ where: { id, status: "PUBLISHED" } });
+      if (count === 0) throw postNotFound();
     },
 
     /** Everyone can see the versions of a published post. Others are for the owner and admins. */

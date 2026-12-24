@@ -1,11 +1,19 @@
+import type { PostPage } from "@devproof/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PostCard } from "@/components/post/post-card";
 import { buttonVariants } from "@/components/ui/button";
-import type { PostPage } from "@/lib/public-api";
 
-/** Post cards in two columns, with a link to older posts. `lead` stands above them. */
-export function PostGrid({ page, lead }: { page: PostPage; lead?: ReactNode }) {
+interface PostGridProps {
+  page: PostPage;
+  /** Stands above the cards. */
+  lead?: ReactNode;
+  /** The link to the next page. Without it, the link keeps only the cursor in the address. */
+  next?: { href: string; label: string };
+}
+
+/** Post cards in two columns, with a link to the next page. */
+export function PostGrid({ page, lead, next }: PostGridProps) {
   return (
     <>
       {lead}
@@ -16,10 +24,10 @@ export function PostGrid({ page, lead }: { page: PostPage; lead?: ReactNode }) {
       </div>
       {page.nextCursor && (
         <Link
-          href={`?cursor=${encodeURIComponent(page.nextCursor)}`}
+          href={next?.href ?? `?cursor=${encodeURIComponent(page.nextCursor)}`}
           className={`${buttonVariants({ variant: "outline" })} mt-8`}
         >
-          Older posts
+          {next?.label ?? "Older posts"}
         </Link>
       )}
     </>

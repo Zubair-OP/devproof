@@ -35,6 +35,12 @@ enum CheckResult {
   SYSTEM_ERROR
 }
 
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
 model Profile {
   id          String   @id @db.Uuid // same ID as the Supabase Auth user
   username    String   @unique
@@ -46,6 +52,10 @@ model Profile {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   posts       Post[]
+  comments    Comment[]
+  likes       Like[]
+  bookmarks   Bookmark[]
+  reports     Report[]
 }
 
 // title, excerpt, coverImageUrl, draftContent and draftTags are the author's draft and change on
@@ -68,6 +78,10 @@ model Post {
   publishedVersion   PostVersion?  @relation("PublishedVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
   versions           PostVersion[] @relation("PostVersions")
   tags               PostTag[]
+  comments           Comment[]
+  likes              Like[]
+  bookmarks          Bookmark[]
+  reports            Report[]
 
   @@index([authorId, updatedAt])
   @@index([status, publishedAt])
@@ -87,8 +101,11 @@ model PostVersion {
   post          Post      @relation("PostVersions", fields: [postId], references: [id], onDelete: Cascade)
   publishedFor  Post?     @relation("PublishedVersion")
   snippets      Snippet[]
+  // PostgreSQL fills it from title, excerpt and content. Search reads it, nothing writes it.
+  search        Unsupported("tsvector")?
 
   @@unique([postId, number])
+  @@index([search], type: Gin)
 }
 
 model Snippet {
@@ -143,4 +160,65 @@ model PostTag {
 
   @@id([postId, tagId])
   @@index([tagId])
+}
+
+// A deleted comment with replies keeps its row, but its text is erased.
+model Comment {
+  id        String    @id @default(uuid()) @db.Uuid
+  postId    String    @db.Uuid
+  authorId  String    @db.Uuid
+  parentId  String?   @db.Uuid // only for replies, and a reply has no replies of its own
+  body      String
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    Profile   @relation(fields: [authorId], references: [id])
+  parent    Comment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("Replies")
+  reports   Report[]
+
+  @@index([postId, createdAt])
+  @@index([parentId, createdAt])
+}
+
+// The key of both IDs makes a second like of the same user impossible.
+model Like {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+}
+
+model Bookmark {
+  postId    String   @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId, createdAt])
+}
+
+// About a post or a comment, never both. One user can report the same thing only once.
+model Report {
+  id         String       @id @default(uuid()) @db.Uuid
+  reporterId String       @db.Uuid
+  postId     String?      @db.Uuid
+  commentId  String?      @db.Uuid
+  reason     String
+  note       String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  reporter   Profile      @relation(fields: [reporterId], references: [id])
+  post       Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment    Comment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, reporterId])
+  @@unique([commentId, reporterId])
+  @@index([status])
 }

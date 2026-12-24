@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Comments } from "@/components/comments/comments";
 import { HighlightedCode } from "@/components/post/highlighted-code";
+import { PostActions } from "@/components/post/post-actions";
 import { PostMeta } from "@/components/post/post-meta";
 import { renderMarkdown } from "@/components/post/render-markdown";
 import { VerificationBadge } from "@/components/snippet/verification-badge";
@@ -59,6 +61,9 @@ export default async function PostPage(props: PageProps<"/posts/[slug]">) {
           <PostMeta post={post} />
           <TagList tags={post.tags} />
         </div>
+        <div className="mt-3 -mb-3">
+          <PostActions postId={post.id} />
+        </div>
       </header>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-8 pt-8 lg:grid-cols-[minmax(0,44rem)_1fr]">
@@ -76,7 +81,11 @@ export default async function PostPage(props: PageProps<"/posts/[slug]">) {
             />
           )}
           {body}
+          <div className="mt-10">
+            <PostActions postId={post.id} canReport />
+          </div>
           <AuthorBox author={post.author} />
+          <Comments postId={post.id} />
         </div>
       </div>
     </article>
@@ -87,7 +96,7 @@ function AuthorBox({ author }: { author: PublicPost["author"] }) {
   return (
     <section
       aria-label="About the author"
-      className="mt-12 flex max-w-prose items-start gap-4 border-t-3 border-foreground pt-6"
+      className="mt-6 flex max-w-prose items-start gap-4 border-t-3 border-foreground pt-6"
     >
       <Avatar name={author.displayName} src={author.avatarUrl ?? undefined} />
       <div className="min-w-0">

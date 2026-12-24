@@ -12,10 +12,24 @@ import type { FindUserEmail } from "./lib/user-email.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
+import {
+  createCommentsRouter,
+  createPostCommentsRouter,
+} from "./modules/comments/comments.routes.js";
+import { createCommentService } from "./modules/comments/comments.service.js";
 import { createMyPostsRouter, createPostsRouter } from "./modules/posts/posts.routes.js";
 import { createPostService } from "./modules/posts/posts.service.js";
 import { createMeRouter, createProfilesRouter } from "./modules/profiles/profiles.routes.js";
 import { createProfileService } from "./modules/profiles/profiles.service.js";
+import {
+  createBookmarksRouter,
+  createReactionsRouter,
+} from "./modules/reactions/reactions.routes.js";
+import { createReactionService } from "./modules/reactions/reactions.service.js";
+import { createReportsRouter } from "./modules/reports/reports.routes.js";
+import { createReportService } from "./modules/reports/reports.service.js";
+import { createSearchRouter, createTagsRouter } from "./modules/search/search.routes.js";
+import { createSearchService } from "./modules/search/search.service.js";
 import { createSnippetsRouter } from "./modules/snippets/snippets.routes.js";
 import { createSnippetService } from "./modules/snippets/snippets.service.js";
 import { createUploadsRouter } from "./modules/uploads/uploads.routes.js";
@@ -38,6 +52,10 @@ export function createApp(dependencies: AppDependencies): Express {
   const profiles = createProfileService(prisma);
   const posts = createPostService(prisma, storage);
   const snippets = createSnippetService(prisma);
+  const comments = createCommentService(prisma);
+  const reactions = createReactionService(prisma);
+  const reports = createReportService(prisma);
+  const search = createSearchService(prisma);
   const verifier = createVerifierService({ ...dependencies, webOrigin: env.WEB_ORIGIN });
   const authenticate = createAuthenticate(verifyToken, profiles);
   const app = express();
@@ -57,9 +75,16 @@ export function createApp(dependencies: AppDependencies): Express {
   });
 
   app.use("/api/v1/me/posts", createMyPostsRouter(authenticate, posts));
+  app.use("/api/v1/me/bookmarks", createBookmarksRouter(authenticate, reactions));
   app.use("/api/v1/me", createMeRouter(authenticate, profiles));
   app.use("/api/v1/profiles", createProfilesRouter(profiles));
   app.use("/api/v1/posts", createPostsRouter(authenticate, posts));
+  app.use("/api/v1/posts", createPostCommentsRouter(authenticate, posts, comments));
+  app.use("/api/v1/posts", createReactionsRouter(authenticate, posts, reactions));
+  app.use("/api/v1/comments", createCommentsRouter(authenticate, comments));
+  app.use("/api/v1/reports", createReportsRouter(authenticate, reports));
+  app.use("/api/v1/search", createSearchRouter(search));
+  app.use("/api/v1/tags", createTagsRouter(search));
   app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage));
   app.use("/api/v1/snippets", createSnippetsRouter(snippets));
   app.use("/api/v1/internal/verifier", createVerifierRouter(env.VERIFIER_SECRET, verifier));
