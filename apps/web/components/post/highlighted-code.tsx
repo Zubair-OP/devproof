@@ -8,12 +8,13 @@ export async function HighlightedCode({
   code,
   language,
   snippet,
+  check,
   label = codeLabel(language),
 }: CodeProps & { label?: string }) {
   const lines = await highlight(code, language).catch(() => null);
   if (!snippet) return <CodeFigure code={code} label={label} lines={lines} />;
   return (
-    <RunnableBlock name={snippet.name} code={code} packages={snippet.packages}>
+    <RunnableBlock name={snippet.name} code={code} packages={snippet.packages} check={check}>
       <CodeText code={code} lines={lines} />
     </RunnableBlock>
   );

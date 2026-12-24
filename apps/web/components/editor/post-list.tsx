@@ -1,7 +1,8 @@
 "use client";
 
-import type { PostSummary } from "@devproof/shared";
+import type { OwnPostSummary } from "@devproof/shared";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StartWriting } from "@/components/start-writing";
@@ -19,7 +20,7 @@ export function PostList() {
   const me = useMe();
   const isAuthor = me.data != null && me.data.role !== "READER";
   const list = useMyPosts(isAuthor);
-  const [toDelete, setToDelete] = useState<PostSummary | null>(null);
+  const [toDelete, setToDelete] = useState<OwnPostSummary | null>(null);
 
   if (me.data?.role === "READER") {
     return (
@@ -112,7 +113,7 @@ function NewPostButton() {
   );
 }
 
-function PostRow({ post, onDelete }: { post: PostSummary; onDelete: () => void }) {
+function PostRow({ post, onDelete }: { post: OwnPostSummary; onDelete: () => void }) {
   const archive = useArchivePost();
   const title = postTitle(post.title);
 
@@ -130,6 +131,15 @@ function PostRow({ post, onDelete }: { post: PostSummary; onDelete: () => void }
           </span>
           , edited <time dateTime={post.updatedAt}>{formatDateTime(post.updatedAt)}</time>
         </p>
+        {post.brokenSnippets.length > 0 && (
+          <p className="mt-1 flex items-start gap-1.5 text-sm">
+            <XIcon aria-hidden strokeWidth={3} className="mt-1 size-4 shrink-0 text-broken" />
+            <span className="min-w-0 break-words">
+              <strong className="font-heading font-semibold text-broken">Broken:</strong>{" "}
+              <span className="font-mono">{post.brokenSnippets.join(", ")}</span>
+            </span>
+          </p>
+        )}
       </div>
       <div className="-ml-4.5 flex flex-wrap sm:ml-0">
         {post.publishedAt && (
@@ -162,7 +172,7 @@ function PostRow({ post, onDelete }: { post: PostSummary; onDelete: () => void }
   );
 }
 
-function DeleteDialog({ post, onClose }: { post: PostSummary | null; onClose: () => void }) {
+function DeleteDialog({ post, onClose }: { post: OwnPostSummary | null; onClose: () => void }) {
   const remove = useDeletePost();
 
   return (

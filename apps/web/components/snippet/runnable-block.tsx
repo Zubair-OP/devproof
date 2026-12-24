@@ -2,8 +2,10 @@
 
 import type { EditorView } from "@codemirror/view";
 import { PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
+import type { SnippetState } from "@devproof/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CopyButton } from "@/components/post/copy-button";
+import { CheckPanel } from "@/components/snippet/check-panel";
 import { RunConsole } from "@/components/snippet/run-console";
 import { IDLE, isActive, LOADING, nextState, type RunState } from "@/components/snippet/run-state";
 import { Button } from "@/components/ui/button";
@@ -14,11 +16,13 @@ interface RunnableBlockProps {
   /** The code of the author. Changes by the reader stay in the browser and are never saved. */
   code: string;
   packages: string[];
+  /** The last daily check. The editor preview has none, because it shows a draft. */
+  check?: SnippetState;
   /** The colored code. It stays when the editor cannot load, so the code is always readable. */
   children: ReactNode;
 }
 
-export function RunnableBlock({ name, code, packages, children }: RunnableBlockProps) {
+export function RunnableBlock({ name, code, packages, check, children }: RunnableBlockProps) {
   const figure = useRef<HTMLElement>(null);
   const editorParent = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
@@ -117,6 +121,7 @@ export function RunnableBlock({ name, code, packages, children }: RunnableBlockP
       )}
       <div ref={editorParent} className="text-sm" />
       <RunConsole run={run} />
+      {check && <CheckPanel snippet={check} />}
     </figure>
   );
 }

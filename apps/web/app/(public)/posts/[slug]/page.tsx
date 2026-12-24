@@ -9,6 +9,7 @@ import { renderMarkdown } from "@/components/post/render-markdown";
 import { VerificationBadge } from "@/components/snippet/verification-badge";
 import { Avatar } from "@/components/ui/avatar";
 import { TagList } from "@/components/ui/tag";
+import { checkSummary } from "@/lib/check-summary";
 import { publicEnv } from "@/lib/env";
 import type { Heading } from "@/lib/headings";
 import { pageMetadata, SITE_NAME } from "@/lib/page-metadata";
@@ -40,14 +41,19 @@ export async function generateMetadata(props: PageProps<"/posts/[slug]">): Promi
 
 export default async function PostPage(props: PageProps<"/posts/[slug]">) {
   const post = await loadPost(props);
-  const { body, headings } = renderMarkdown(post.content, HighlightedCode);
+  const { body, headings } = renderMarkdown(post.content, HighlightedCode, post.snippets);
 
   return (
     <article>
       <StructuredData post={post} />
       <header className="border-b py-8 lg:py-11">
-        {post.check && <VerificationBadge {...post.check} />}
-        <h1 className="mt-5 max-w-3xl text-3xl break-words first:mt-0 lg:text-4xl">{post.title}</h1>
+        {post.check && (
+          <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <VerificationBadge {...post.check} />
+            <p className="font-heading text-[1rem] font-medium">{checkSummary(post.check)}</p>
+          </div>
+        )}
+        <h1 className="max-w-3xl text-3xl break-words lg:text-4xl">{post.title}</h1>
         {post.excerpt && <p className="mt-4 max-w-prose text-lg">{post.excerpt}</p>}
         <div className="mt-3">
           <PostMeta post={post} />

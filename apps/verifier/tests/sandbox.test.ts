@@ -42,11 +42,16 @@ describe.skipIf(!process.env.DOCKER_TESTS)("the sandbox", { timeout: 200_000 }, 
   it.each([
     ["an endless loop", "for (;;) {}"],
     ["a timer that never ends", "setInterval(() => {}, 1000);"],
-    ["endless output", 'for (;;) console.log("x".repeat(1000));'],
   ])("stops %s", async (_name, code) => {
     const report = await check(code);
     expect(report).toMatchObject({ result: "FAILED", errorMessage: "Stopped after 10 seconds." });
-    expect(report.output!.length).toBeLessThanOrEqual(10 * 1024);
+  });
+
+  it("stops endless output and keeps the first 10 KB", async () => {
+    // The unread text fills the memory of the container, so it can end before the 10 seconds.
+    const report = await check('for (;;) console.log("x".repeat(1000));');
+    expect(report.result).toBe("FAILED");
+    expect(report.output).toHaveLength(10 * 1024);
   });
 
   it("stops code that takes too much memory", async () => {
@@ -96,10 +101,10 @@ describe.skipIf(!process.env.DOCKER_TESTS)("the sandbox", { timeout: 200_000 }, 
         console.log(tryWrite(path));
       }
       console.log(tryWrite("/tmp/x"));
-      try { writeFileSync("/tmp/big", Buffer.alloc(20 * 1024 * 1024)); console.log("WRITTEN"); }
-      catch (error) { console.log(error.code); }
       writeFileSync("/tmp/run.sh", "#!/bin/sh\\necho RAN", { mode: 0o755 });
       try { console.log(execFileSync("/tmp/run.sh").toString()); } catch (error) { console.log(error.code); }
+      try { writeFileSync("/tmp/big", Buffer.alloc(20 * 1024 * 1024)); console.log("WRITTEN"); }
+      catch (error) { console.log(error.code); }
     `,
       { packages: ["lodash"] },
     );
@@ -112,8 +117,8 @@ describe.skipIf(!process.env.DOCKER_TESTS)("the sandbox", { timeout: 200_000 }, 
       "false false",
       ...Array.from({ length: 5 }, () => "EROFS"),
       "WRITTEN",
-      "ENOSPC",
       "EACCES",
+      "ENOSPC",
     ]);
   });
 

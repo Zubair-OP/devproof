@@ -20,10 +20,16 @@ interface VerificationBadgeProps {
   status: SnippetStatus;
   /** Time of the last real check, or null when the code was never checked. */
   checkedAt: string | null;
+  /** Shown in place of "No check has run". */
+  note?: string;
 }
 
 /** The inspection stamp. Icon, word and frame all change, so color is never the only sign. */
-export function VerificationBadge({ status, checkedAt }: VerificationBadgeProps) {
+export function VerificationBadge({
+  status,
+  checkedAt,
+  note = "No check has run",
+}: VerificationBadgeProps) {
   const { label, Icon, color, cell } = looks[status];
 
   return (
@@ -49,7 +55,7 @@ export function VerificationBadge({ status, checkedAt }: VerificationBadgeProps)
               Checked <time dateTime={checkedAt}>{timeFormat.format(new Date(checkedAt))} UTC</time>
             </>
           ) : (
-            "No check has run"
+            note
           )}
         </span>
       </span>

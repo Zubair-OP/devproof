@@ -2,7 +2,7 @@
 
 import type {
   EditablePost,
-  PostSummary,
+  OwnPostSummary,
   PostVersion,
   SignedUpload,
   VersionSummary,
@@ -20,7 +20,7 @@ export function useMyPosts(enabled: boolean) {
   return useInfiniteQuery({
     queryKey: MY_POSTS_KEY,
     queryFn: ({ pageParam }) =>
-      api<{ posts: PostSummary[]; nextCursor: string | null }>(
+      api<{ posts: OwnPostSummary[]; nextCursor: string | null }>(
         `/me/posts${pageParam ? `?cursor=${pageParam}` : ""}`,
       ),
     initialPageParam: "",
