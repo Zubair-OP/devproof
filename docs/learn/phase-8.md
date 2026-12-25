@@ -43,7 +43,13 @@
 - Do admins ne 10 dafa ek hi waqt mein ek doosre ko hataya: har dafa ek admin bacha.
 - 360, 768 aur 1280 px par dekha. 360 px par page side par nahi khiskta.
 
-Yeh sab laptop par temporary database aur nakli login ke saath tha. Live site par asal login ke saath dekhna baaki hai.
+Yeh sab laptop par temporary database aur nakli login ke saath tha.
+
+**Live site par (25 December 2026, asal login ke saath):**
+
+- Private window mein ek post kai dafa kholi aur refresh ki: database mein ek hi view, 13 second read time aur 100% scroll.
+- Author ne apni post publish ki aur Dashboard khola: view wahan dikha.
+- Admin ne Reports page khola. Ban, role badalna, archive aur delete live par nahi chalaye, sirf temporary database par.
 
 ## 3 sabse important files
 

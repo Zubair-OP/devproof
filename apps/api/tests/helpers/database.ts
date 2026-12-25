@@ -30,6 +30,15 @@ export default async function setup(project: TestProject) {
     password: "test",
     persistent: false,
     initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    // Do not wait for the disk. The data is thrown away, and a slow disk made tests time out in CI.
+    postgresFlags: [
+      "-c",
+      "fsync=off",
+      "-c",
+      "synchronous_commit=off",
+      "-c",
+      "full_page_writes=off",
+    ],
     onLog: () => {},
   });
   await postgres.initialise();

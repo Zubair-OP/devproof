@@ -3,6 +3,7 @@
 import type { OwnPostSummary } from "@devproof/shared";
 import { cn } from "cn";
 import { XIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { StartWriting } from "@/components/start-writing";
@@ -141,7 +142,12 @@ function PostRow({ post, onDelete }: { post: OwnPostSummary; onDelete: () => voi
           </p>
         )}
       </div>
-      <div className="-ml-4.5 flex flex-wrap sm:ml-0">
+      <div className="-ml-3 flex flex-wrap max-sm:*:px-3 sm:ml-0">
+        {post.status === "PUBLISHED" && (
+          <Link href={`/posts/${post.slug}`} className={cn(buttonVariants({ variant: "ghost" }))}>
+            View<span className="sr-only"> {title}</span>
+          </Link>
+        )}
         {post.publishedAt && (
           <a
             href={`/editor/${post.id}/history`}
