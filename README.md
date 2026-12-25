@@ -34,7 +34,7 @@ This file is the full build plan. Claude Code must read all of it before writing
 - [ ] Phase 6: Daily verification
 - [x] Phase 7: Community features and search
 - [x] Phase 8: Dashboards, analytics and admin
-- [ ] Phase 9: Security, caching and full testing
+- [x] Phase 9: Security, caching and full testing
 - [ ] Phase 10: Launch
 
 ## 3. What we are building
@@ -766,7 +766,7 @@ Run it every night and allow manual runs. Do not let two runs overlap. Process 1
 - Use a separate test database. Never run tests on the real one.
 
 **Done when**
-- [ ] All tests pass in CI.
+- [x] All tests pass in CI.
 - [x] API line coverage is 70% or more, with permissions and verifier logic fully covered.
 - [x] Too many requests return 429.
 - [x] `npm audit` has no unresolved high or critical issue, or each one is explained.

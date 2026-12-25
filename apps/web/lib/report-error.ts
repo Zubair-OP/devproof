@@ -20,6 +20,8 @@ export async function reportError(error: unknown): Promise<void> {
         environment: process.env.NODE_ENV,
         // The default set also collects clicks, addresses and console lines.
         defaultIntegrations: false,
+        // Sentry must not note who the visitor is or which IP address they have.
+        dataCollection: { userInfo: false },
         integrations: [Sentry.linkedErrorsIntegration()],
         initialScope: { tags: { app: "web-browser" } },
         beforeSend: Sentry.cleanErrorEvent,

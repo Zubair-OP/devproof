@@ -16,6 +16,8 @@ export function createErrorReporter({
     environment: NODE_ENV,
     // The default set also collects requests, console lines and the name of the server.
     defaultIntegrations: false,
+    // Sentry must not note who the visitor is or which IP address they have.
+    dataCollection: { userInfo: false },
     integrations: [
       Sentry.linkedErrorsIntegration(),
       Sentry.onUncaughtExceptionIntegration(),

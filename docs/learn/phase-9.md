@@ -5,7 +5,7 @@
 - Rate limits: had se zyada requests par API 429 aur "Try again in 26 seconds" jaisa message deti hai.
 - Public posts ka cache Redis mein. Publish, archive, delete aur naye check result par turant saaf hota hai.
 - Website ka apna cache bhi API ke kehne par saaf hota hai.
-- Sentry: kuch toote to khabar, lekin token, email, IP ya form ka text nahi jata.
+- Sentry: kuch toote to khabar, lekin token, email, IP ya form ka text nahi jata. API aur website ke alag projects hain.
 - Content Security Policy (CSP): browser sirf hamari ijazat wali jagahon se cheezein load karta hai.
 - Har page ke liye error page, aur chhote bundles.
 - Admin lists ke liye do index.
@@ -45,6 +45,7 @@ Visitor ki had zyada hai, kyun ke mobile network par bohat log ek hi IP address 
 - Ginti minute ke hisaab se katti hai. Koi minute ke aakhir aur agle ke shuru mein mila kar do guna requests bhej sakta hai.
 - Redis band ho aur server restart ho to ginti zero se shuru hoti hai.
 - Sentry mein browser ka code chhota kiya hua (minified) dikhta hai, kyun ke source maps upload nahi hote.
+- Sentry IP address se visitor ka shehar nikaalta hai, chahe IP khud save na ho. Is ke liye dono projects mein ek "Advanced Data Scrubbing" rule hai jo `$user.geo` mitata hai. Naya project banayein to yeh rule wahan bhi lagayein.
 - `global-error.tsx` sirf tab dikhta hai jab root layout khud toot jaye. Is ka test nahi hai.
 
 ## Test ka nateeja
