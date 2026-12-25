@@ -60,11 +60,11 @@ const sendResults = (runId: string, results: unknown[]) =>
   request(app).post(RESULTS).set(secret).send({ runId, results });
 
 /** One whole nightly run in which every snippet gets the same result. */
-async function runAll(result: CheckResult) {
+async function runAll(result: CheckResult, more: Partial<CheckReport> = {}) {
   const { runId, snippets } = await takeQueue();
   const res = await sendResults(
     runId,
-    snippets.map((snippet) => report(snippet, result)),
+    snippets.map((snippet) => report(snippet, result, more)),
   );
   expect(res.status).toBe(200);
   return res.body;
@@ -168,7 +168,8 @@ describe("the status rules", () => {
     const { slug } = await publish(block("a"));
     await runAll("PASSED");
     const before = (await publicPost(slug)).snippets;
-    await runAll("SYSTEM_ERROR");
+    // Our side broke before npm installed anything, so there are no package versions.
+    await runAll("SYSTEM_ERROR", { resolvedPackages: null });
     expect((await publicPost(slug)).snippets).toEqual(before);
     expect(await prisma.checkRun.count({ where: { result: "SYSTEM_ERROR" } })).toBe(1);
     expect(emails).toHaveLength(0);

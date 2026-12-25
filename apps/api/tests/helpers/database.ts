@@ -21,7 +21,7 @@ async function freePort(): Promise<number> {
 }
 
 /** Starts a new, empty PostgreSQL for the tests, so they can never touch the real database. */
-export default async function setup(project: TestProject) {
+export default async function setup(project: Pick<TestProject, "provide">) {
   const port = await freePort();
   const postgres = new EmbeddedPostgres({
     databaseDir: mkdtempSync(join(tmpdir(), "devproof-test-")),

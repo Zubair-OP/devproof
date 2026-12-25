@@ -1,10 +1,7 @@
 import { z } from "zod";
+import { COMMENT_MAX, REPORT_NOTE_MAX, REPORT_REASONS, SEARCH_MAX } from "../constants.js";
 import { tagSchema, type PublicPostSummary } from "./post.js";
 import type { PublicProfile } from "./profile.js";
-
-export const COMMENT_MAX = 2000;
-export const REPORT_NOTE_MAX = 500;
-export const SEARCH_MAX = 100;
 
 /** Line breaks are fine. Other control characters are not, and PostgreSQL cannot store \0. */
 const plainText = (max: number) =>
@@ -57,7 +54,6 @@ export interface Reactions {
   bookmarked: boolean;
 }
 
-export const REPORT_REASONS = ["SPAM", "ABUSIVE", "HARMFUL", "OTHER"] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
 /** Body of POST /reports. */

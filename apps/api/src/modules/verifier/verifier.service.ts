@@ -8,6 +8,7 @@ import type { Logger } from "pino";
 import { Prisma as PrismaTypes } from "../../generated/prisma/client.js";
 import type { SendEmail } from "../../lib/email.js";
 import type { Prisma } from "../../lib/prisma.js";
+import type { PublicCache } from "../../lib/public-cache.js";
 import type { FindUserEmail } from "../../lib/user-email.js";
 import { createBrokenEmail } from "./broken-email.js";
 import { needsAlert, nextStatus } from "./status-rules.js";
@@ -22,6 +23,7 @@ interface VerifierDependencies {
   sendEmail: SendEmail | null;
   findUserEmail: FindUserEmail;
   webOrigin: string;
+  cache: PublicCache;
 }
 
 export function createVerifierService({
@@ -30,6 +32,7 @@ export function createVerifierService({
   sendEmail,
   findUserEmail,
   webOrigin,
+  cache,
 }: VerifierDependencies) {
   /** Saves one result and moves the badge. Null when there was nothing to save. */
   function saveReport(runId: string, report: Report) {
@@ -131,33 +134,38 @@ export function createVerifierService({
     ): Promise<CheckResultsSummary> {
       const summary = { saved: 0, ignored: 0, emailsSent: 0, emailsFailed: 0 };
 
-      for (const report of results) {
-        const { snippetId, ticket } = report;
-        if (!isValidTicket(secret, runId, snippetId, ticket)) {
-          logger.warn({ runId, snippetId }, "Result for a snippet that this run did not get");
-          summary.ignored++;
-          continue;
-        }
-        const saved = await saveReport(runId, report);
-        if (!saved) {
-          summary.ignored++;
-          continue;
-        }
-        summary.saved++;
-        if (!saved.needsAlert) continue;
+      try {
+        for (const report of results) {
+          const { snippetId, ticket } = report;
+          if (!isValidTicket(secret, runId, snippetId, ticket)) {
+            logger.warn({ runId, snippetId }, "Result for a snippet that this run did not get");
+            summary.ignored++;
+            continue;
+          }
+          const saved = await saveReport(runId, report);
+          if (!saved) {
+            summary.ignored++;
+            continue;
+          }
+          summary.saved++;
+          if (!saved.needsAlert) continue;
 
-        if (!sendEmail) {
-          logger.warn({ snippetId }, "No email sent, because Resend is not set up");
-          continue;
+          if (!sendEmail) {
+            logger.warn({ snippetId }, "No email sent, because Resend is not set up");
+            continue;
+          }
+          // The badge is already saved. An email problem must not stop the other results.
+          try {
+            await sendAlert(sendEmail, saved.checkId);
+            summary.emailsSent++;
+          } catch (error) {
+            logger.error({ err: error, snippetId }, "The email about a broken snippet failed");
+            summary.emailsFailed++;
+          }
         }
-        // The badge is already saved. An email problem must not stop the other results.
-        try {
-          await sendAlert(sendEmail, saved.checkId);
-          summary.emailsSent++;
-        } catch (error) {
-          logger.error({ err: error, snippetId }, "The email about a broken snippet failed");
-          summary.emailsFailed++;
-        }
+      } finally {
+        // Also when a later result failed, because the badges before it did change.
+        if (summary.saved > 0) await cache.clear();
       }
       return summary;
     },

@@ -86,6 +86,7 @@ model Post {
 
   @@index([authorId, updatedAt])
   @@index([status, publishedAt])
+  @@index([createdAt]) // the admin list
 }
 
 // Never changes after it is created.
@@ -181,6 +182,7 @@ model Comment {
 
   @@index([postId, createdAt])
   @@index([parentId, createdAt])
+  @@index([createdAt]) // the admin list
 }
 
 // The key of both IDs makes a second like of the same user impossible.

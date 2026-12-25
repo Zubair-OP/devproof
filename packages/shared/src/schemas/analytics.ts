@@ -1,7 +1,5 @@
 import { z } from "zod";
-
-/** Longer than this is a tab that somebody forgot. */
-export const READ_SECONDS_MAX = 3600;
+import { ANALYTICS_DAYS, READ_SECONDS_MAX } from "../constants.js";
 
 /** Body of POST /posts/:id/views. The page sends it again while the visitor reads. */
 export const recordViewSchema = z.strictObject({
@@ -11,17 +9,12 @@ export const recordViewSchema = z.strictObject({
 });
 export type RecordViewInput = z.infer<typeof recordViewSchema>;
 
-/** How many days the dashboard can show. */
-export const ANALYTICS_DAYS = [7, 30, 90] as const;
 export type AnalyticsDays = (typeof ANALYTICS_DAYS)[number];
 
 /** Query of GET /me/analytics. */
 export const analyticsQuerySchema = z.object({
   days: z.coerce.number().pipe(z.literal(ANALYTICS_DAYS, "Use 7, 30 or 90 days.")).default(30),
 });
-
-/** The parts of a post where readers can stop. Each one ends where the next one starts. */
-export const STOP_POINTS = [0, 25, 50, 75, 95] as const;
 
 /** What GET /me/analytics returns. Days are in UTC. */
 export interface AuthorAnalytics {

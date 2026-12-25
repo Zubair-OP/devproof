@@ -19,6 +19,11 @@ const envSchema = z
     EMAIL_FROM: z.string().min(1).optional(),
     // Without it the API works, but it counts no views.
     VISITOR_HASH_SECRET: z.string().min(32).optional(),
+    // Without it there is no cache, and the rate limits count in the memory of this server.
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
+    // The website has the same value. It proves that a message comes from the other side.
+    WEB_API_SECRET: z.string().min(32).optional(),
+    SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
   })
   .transform((env, ctx) => {
     if (env.NODE_ENV === "production" && !env.WEB_ORIGIN) {

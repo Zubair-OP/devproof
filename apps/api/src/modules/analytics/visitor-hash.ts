@@ -1,16 +1,8 @@
 import { createHmac } from "node:crypto";
-import type { Request } from "express";
 
 /** Midnight UTC, `daysAgo` days before `now`. */
 export const utcDay = (now: Date, daysAgo = 0) =>
   new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysAgo));
-
-/**
- * The address of the visitor. On Render every request passes Cloudflare, which sets this header
- * itself. A visitor can put anything in X-Forwarded-For, so that one is not used.
- */
-export const visitorIp = (req: Request) =>
-  req.get("cf-connecting-ip") ?? req.socket.remoteAddress ?? "";
 
 /**
  * The same visitor gets the same hash for one post on one day, and another one the next day.

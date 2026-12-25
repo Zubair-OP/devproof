@@ -6,6 +6,8 @@ import type { Role } from "../../src/generated/prisma/client.js";
 import type { Email } from "../../src/lib/email.js";
 import { createLogger } from "../../src/lib/logger.js";
 import { createPrisma } from "../../src/lib/prisma.js";
+import type { RateLimiter } from "../../src/lib/rate-limiter.js";
+import type { Redis } from "../../src/lib/redis.js";
 import { createStorage } from "../../src/lib/storage.js";
 import { createTokenVerifier } from "../../src/lib/token-verifier.js";
 import { createUserEmailFinder } from "../../src/lib/user-email.js";
@@ -26,8 +28,15 @@ async function createDatabase(): Promise<string> {
   return new URL(`/${name}`, url).href;
 }
 
+/** Most tests send far more requests in a minute than a person. */
+export const noLimits: RateLimiter = { take: async () => 0 };
+
 /** The whole app on the test database, with a fake Supabase. */
-export async function startTestApp() {
+export async function startTestApp({
+  redis = null,
+  limiter = noLimits,
+  values = {},
+}: { redis?: Redis | null; limiter?: RateLimiter; values?: NodeJS.ProcessEnv } = {}) {
   const prisma = createPrisma(await createDatabase());
   const supabase = await startFakeSupabase();
   const env = loadEnv({
@@ -36,9 +45,12 @@ export async function startTestApp() {
     SUPABASE_URL: supabase.url,
     VERIFIER_SECRET,
     VISITOR_HASH_SECRET: "test-visitor-secret-with-32-letters",
+    ...values,
   });
   /** Every email that the app sent. */
   const emails: Email[] = [];
+  /** Every error that would go to Sentry. */
+  const reported: { error: unknown; place?: string }[] = [];
   const parts = {
     env,
     logger: createLogger(env),
@@ -49,12 +61,18 @@ export async function startTestApp() {
     sendEmail: async (email: Email) => {
       emails.push(email);
     },
+    redis,
+    limiter,
+    reportError: (error: unknown, place?: string) => {
+      reported.push({ error, place });
+    },
   };
 
   return {
     ...parts,
     supabase,
     emails,
+    reported,
     app: createApp(parts),
 
     /** Creates a logged in user with the given role. */

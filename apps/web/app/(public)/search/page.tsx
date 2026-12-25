@@ -8,7 +8,7 @@ import { SearchForm } from "@/components/search/search-form";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { pageMetadata } from "@/lib/page-metadata";
-import { getTags, searchPosts } from "@/lib/public-api";
+import { getTags, searchPosts, TooManyRequests } from "@/lib/public-api";
 import { searchLink, type SearchFilters } from "@/lib/search-link";
 import { firstValue } from "@/lib/search-params";
 
@@ -70,7 +70,17 @@ async function Results({ filters, cursor }: { filters: SearchFilters; cursor?: s
   if (problem) return <EmptyState title="This search does not work" message={problem} />;
 
   // Null means that the tag or the cursor in the address can never exist.
-  const page = await searchPosts(filters, cursor);
+  const page = await searchPosts(filters, cursor).catch((error: unknown) => {
+    if (error instanceof TooManyRequests) return error;
+    throw error;
+  });
+  if (page instanceof TooManyRequests) {
+    return (
+      <div role="status">
+        <EmptyState title="Too many searches" message={page.message} />
+      </div>
+    );
+  }
   if (!page || page.posts.length === 0) {
     const hasFilters = tag !== "" || workingOnly;
     return (

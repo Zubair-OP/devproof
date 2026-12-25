@@ -1,6 +1,7 @@
 import { createCommentSchema, updateCommentSchema } from "@devproof/shared";
 import { Router, type Request, type RequestHandler } from "express";
 import { requireOwner } from "../../middleware/permissions.js";
+import type { Limits } from "../../middleware/rate-limit.js";
 import { validateBody, validateId } from "../../middleware/validate.js";
 import type { PostService } from "../posts/posts.service.js";
 import { createCommentController, createPostCommentController } from "./comments.controller.js";
@@ -11,13 +12,20 @@ export function createPostCommentsRouter(
   authenticate: RequestHandler,
   posts: PostService,
   comments: CommentService,
+  limits: Limits,
 ): Router {
   const controller = createPostCommentController(posts, comments);
   const router = Router();
 
   router.param("id", validateId);
   router.get("/:id/comments", controller.list);
-  router.post("/:id/comments", authenticate, validateBody(createCommentSchema), controller.create);
+  router.post(
+    "/:id/comments",
+    authenticate,
+    limits.perAccount("comment"),
+    validateBody(createCommentSchema),
+    controller.create,
+  );
 
   return router;
 }

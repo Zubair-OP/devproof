@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomUUID, sign, type KeyObject } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { createFakeAccounts } from "./fake-accounts.js";
 
 const KEY_ID = "test-key";
 const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -24,11 +25,14 @@ const SIGN_PATH = "/storage/v1/object/upload/sign/";
  * Every user has an email address, which also only the secret key can read.
  * The real Supabase client runs against it, so the tests need no Supabase project.
  */
-export async function startFakeSupabase() {
+export async function startFakeSupabase({ port = 0, withAccounts = false } = {}) {
   const keys = newKeys();
   const jwk = { ...keys.publicKey.export({ format: "jwk" }), kid: KEY_ID, alg: "ES256" };
 
-  const server = createServer((req, res) => {
+  const handleAccounts = withAccounts ? createFakeAccounts(token) : null;
+
+  const server = createServer(async (req, res) => {
+    if (await handleAccounts?.(req, res)) return;
     if (req.url?.startsWith(SIGN_PATH) && req.headers.apikey === "sb_secret_test") {
       const path = req.url.slice(SIGN_PATH.length);
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -45,8 +49,8 @@ export async function startFakeSupabase() {
     res.writeHead(isKeys ? 200 : 403, { "Content-Type": "application/json" });
     res.end(JSON.stringify(isKeys ? { keys: [jwk] } : { code: 403, error_code: "bad_jwt" }));
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
+  const address = server.address() as AddressInfo;
 
   function token(options: TokenOptions = {}): string {
     const header = { alg: "ES256", typ: "JWT", kid: options.keyId ?? KEY_ID };
@@ -65,7 +69,7 @@ export async function startFakeSupabase() {
   }
 
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://127.0.0.1:${address.port}`,
     token,
     otherKey: newKeys().privateKey,
     stop: () => new Promise((resolve) => server.close(resolve)),
