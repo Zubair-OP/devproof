@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   // Turns paths such as "/posts/my-post" into full addresses in the head of the page.
   metadataBase: new URL(publicEnv.siteUrl),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
-  description: "Tutorials by developers, with code you can copy and try.",
+  description: "Coding tutorials with code you can run in the post, tested every night.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

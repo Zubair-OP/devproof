@@ -5,7 +5,7 @@ const block = (info: string, code = "console.log(1);") => `\`\`\`${info}\n${code
 const messages = (markdown: string) => parseSnippets(markdown).errors.map((e) => e.message);
 
 describe("valid blocks", () => {
-  it("reads the example from the README", () => {
+  it("reads the example from the build plan", () => {
     const code = 'import _ from "lodash";\nconsole.log(_.sum([1, 2, 3]));';
     const markdown = `Text\n\n${block("js run name=sum-numbers packages=lodash", code)}\n\n${block("output for=sum-numbers", "6")}`;
     expect(parseSnippets(markdown)).toEqual({

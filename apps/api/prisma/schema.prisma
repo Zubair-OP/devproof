@@ -1,4 +1,4 @@
-// Each phase adds the tables it needs. README section 7 has the full schema.
+// Each phase adds the tables it needs. docs/BUILD_PLAN.md section 7 has the full schema.
 
 generator client {
   provider            = "prisma-client"
