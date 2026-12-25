@@ -1,7 +1,7 @@
 import type { Code, Nodes } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
 
-// Reads runnable blocks from Markdown. The format is in README section 8.
+// Reads runnable blocks from Markdown. The format is in docs/BUILD_PLAN.md section 8.
 
 export interface ParsedSnippet {
   /** Line of the opening fence in the Markdown text, starting at 1. */

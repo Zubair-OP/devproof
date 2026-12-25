@@ -6,5 +6,5 @@ generated
 package-lock.json
 next-env.d.ts
 # The build plan and project rules are written by hand
-/README.md
+/docs/BUILD_PLAN.md
 /CLAUDE.md

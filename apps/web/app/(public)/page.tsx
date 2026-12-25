@@ -17,13 +17,17 @@ import { firstValue } from "@/lib/search-params";
 export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
   const { cursor } = await searchParams;
   const metadata = pageMetadata({
-    title: `${SITE_NAME}: tutorials by developers`,
-    description: "Read tutorials by developers, with code you can copy and try in your project.",
+    title: `${SITE_NAME}: coding tutorials that are tested every night`,
+    description:
+      "Run the code inside the post. We test it every night, so you know if a tutorial still works.",
     path: "/",
     index: !cursor,
   });
   // "absolute" leaves out the "| DevProof" that other pages get.
-  return { ...metadata, title: { absolute: `${SITE_NAME}: tutorials by developers` } };
+  return {
+    ...metadata,
+    title: { absolute: `${SITE_NAME}: coding tutorials that are tested every night` },
+  };
 }
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
@@ -36,7 +40,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
       <h1 className="border-b py-6 text-lg font-medium tracking-normal text-pretty">
-        Tutorials by developers, with code you can copy and try.
+        Coding tutorials with code you can run in the post. We test it every night, so you know if
+        it still works.
       </h1>
       {!lead && (
         <div className="py-10">
