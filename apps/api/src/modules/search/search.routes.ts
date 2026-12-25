@@ -1,11 +1,12 @@
 import { Router } from "express";
+import type { Limits } from "../../middleware/rate-limit.js";
 import { createSearchController } from "./search.controller.js";
 import type { SearchService } from "./search.service.js";
 
 /** Routes under /api/v1/search. */
-export function createSearchRouter(search: SearchService): Router {
+export function createSearchRouter(search: SearchService, limits: Limits): Router {
   const router = Router();
-  router.get("/", createSearchController(search).find);
+  router.get("/", limits.perVisitor("search"), createSearchController(search).find);
   return router;
 }
 

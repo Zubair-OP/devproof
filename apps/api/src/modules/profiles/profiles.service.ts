@@ -2,6 +2,7 @@ import { DISPLAY_NAME_MAX, type UpdateProfileInput } from "@devproof/shared";
 import { Prisma as PrismaErrors, type Profile } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/app-error.js";
 import type { Prisma } from "../../lib/prisma.js";
+import type { PublicCache } from "../../lib/public-cache.js";
 import { slugify, withRandomEnd } from "../../lib/slug.js";
 import type { TokenUser } from "../../lib/token-verifier.js";
 
@@ -20,7 +21,7 @@ function firstUsername(displayName: string): string {
   return withRandomEnd(slugify(displayName, 20) || "member");
 }
 
-export function createProfileService(prisma: Prisma) {
+export function createProfileService(prisma: Prisma, cache: PublicCache) {
   return {
     async getOrCreate(user: TokenUser): Promise<Profile> {
       const existing = await prisma.profile.findUnique({ where: { id: user.id } });
@@ -49,7 +50,7 @@ export function createProfileService(prisma: Prisma) {
 
     async update(id: string, input: UpdateProfileInput): Promise<Profile> {
       try {
-        return await prisma.profile.update({
+        const profile = await prisma.profile.update({
           where: { id },
           // Fields are listed one by one, so a role can never slip in.
           data: {
@@ -58,6 +59,9 @@ export function createProfileService(prisma: Prisma) {
             bio: input.bio === "" ? null : input.bio,
           },
         });
+        // The name of the author stands on every post. A reader has no posts.
+        if (profile.role !== "READER") await cache.clear();
+        return profile;
       } catch (error) {
         const isDuplicate =
           error instanceof PrismaErrors.PrismaClientKnownRequestError && error.code === "P2002";

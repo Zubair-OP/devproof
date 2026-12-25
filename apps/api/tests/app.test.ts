@@ -6,6 +6,7 @@ import { createLogger } from "../src/lib/logger.js";
 import { createPrisma } from "../src/lib/prisma.js";
 import { createStorage } from "../src/lib/storage.js";
 import { requiredEnv } from "./helpers/env.js";
+import { noLimits } from "./helpers/test-app.js";
 
 const env = loadEnv({ ...requiredEnv, NODE_ENV: "test", WEB_ORIGIN: "http://localhost:3000" });
 const app = createApp({
@@ -17,6 +18,9 @@ const app = createApp({
   verifyToken: async () => null,
   sendEmail: null,
   findUserEmail: async () => "",
+  redis: null,
+  limiter: noLimits,
+  reportError: () => {},
 });
 
 describe("health", () => {

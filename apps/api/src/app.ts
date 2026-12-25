@@ -5,13 +5,20 @@ import { pinoHttp } from "pino-http";
 import type { Logger } from "pino";
 import type { Env } from "./config/env.js";
 import type { SendEmail } from "./lib/email.js";
+import type { ReportError } from "./lib/error-reporter.js";
 import type { Prisma } from "./lib/prisma.js";
+import { createPublicCache } from "./lib/public-cache.js";
+import type { RateLimiter } from "./lib/rate-limiter.js";
+import type { Redis } from "./lib/redis.js";
 import type { Storage } from "./lib/storage.js";
 import type { VerifyToken } from "./lib/token-verifier.js";
 import type { FindUserEmail } from "./lib/user-email.js";
+import { createVisitors } from "./lib/visitor.js";
+import { createWebsiteCacheClearer } from "./lib/website-cache.js";
 import { createAuthenticate } from "./middleware/authenticate.js";
-import { errorHandler } from "./middleware/error-handler.js";
+import { createErrorHandler } from "./middleware/error-handler.js";
 import { notFound } from "./middleware/not-found.js";
+import { createLimits } from "./middleware/rate-limit.js";
 import { createAdminRouter } from "./modules/admin/admin.routes.js";
 import { createAdminService } from "./modules/admin/admin.service.js";
 import { createAnalyticsRouter, createViewsRouter } from "./modules/analytics/analytics.routes.js";
@@ -48,13 +55,20 @@ interface AppDependencies {
   verifyToken: VerifyToken;
   sendEmail: SendEmail | null;
   findUserEmail: FindUserEmail;
+  /** Null when Redis is not set up. */
+  redis: Redis | null;
+  limiter: RateLimiter;
+  reportError: ReportError;
 }
 
 /** Builds the app without opening a port, so tests can use it directly. */
 export function createApp(dependencies: AppDependencies): Express {
-  const { env, logger, prisma, storage, verifyToken } = dependencies;
-  const profiles = createProfileService(prisma);
-  const posts = createPostService(prisma, storage);
+  const { env, logger, prisma, storage, verifyToken, redis, limiter } = dependencies;
+  const visitors = createVisitors(env);
+  const limits = createLimits(limiter, visitors);
+  const cache = createPublicCache(redis, createWebsiteCacheClearer(env, logger));
+  const profiles = createProfileService(prisma, cache);
+  const posts = createPostService(prisma, storage, cache);
   const snippets = createSnippetService(prisma);
   const comments = createCommentService(prisma);
   const reactions = createReactionService(prisma);
@@ -62,8 +76,8 @@ export function createApp(dependencies: AppDependencies): Express {
   const search = createSearchService(prisma);
   const analytics = createAnalyticsService(prisma, env.VISITOR_HASH_SECRET);
   const admin = createAdminService(prisma);
-  const verifier = createVerifierService({ ...dependencies, webOrigin: env.WEB_ORIGIN });
-  const authenticate = createAuthenticate(verifyToken, profiles);
+  const verifier = createVerifierService({ ...dependencies, webOrigin: env.WEB_ORIGIN, cache });
+  const authenticate = createAuthenticate(verifyToken, profiles, limiter);
   const app = express();
 
   // Logging comes first so that rejected requests are logged too.
@@ -88,20 +102,20 @@ export function createApp(dependencies: AppDependencies): Express {
   app.use("/api/v1/me", createMeRouter(authenticate, profiles));
   app.use("/api/v1/profiles", createProfilesRouter(profiles));
   app.use("/api/v1/posts", createPostsRouter(authenticate, posts));
-  app.use("/api/v1/posts", createPostCommentsRouter(authenticate, posts, comments));
+  app.use("/api/v1/posts", createPostCommentsRouter(authenticate, posts, comments, limits));
   app.use("/api/v1/posts", createReactionsRouter(authenticate, posts, reactions));
-  app.use("/api/v1/posts", createViewsRouter(posts, analytics));
+  app.use("/api/v1/posts", createViewsRouter(posts, analytics, visitors, limits));
   app.use("/api/v1/comments", createCommentsRouter(authenticate, comments));
-  app.use("/api/v1/reports", createReportsRouter(authenticate, reports));
-  app.use("/api/v1/search", createSearchRouter(search));
+  app.use("/api/v1/reports", createReportsRouter(authenticate, reports, limits));
+  app.use("/api/v1/search", createSearchRouter(search, limits));
   app.use("/api/v1/tags", createTagsRouter(search));
-  app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage));
+  app.use("/api/v1/uploads", createUploadsRouter(authenticate, storage, limits));
   app.use("/api/v1/snippets", createSnippetsRouter(snippets));
   app.use("/api/v1/admin", createAdminRouter(authenticate, admin));
   app.use("/api/v1/internal/verifier", createVerifierRouter(env.VERIFIER_SECRET, verifier));
 
   app.use(notFound);
-  app.use(errorHandler);
+  app.use(createErrorHandler(dependencies.reportError));
 
   return app;
 }

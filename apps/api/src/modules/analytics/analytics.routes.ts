@@ -1,18 +1,30 @@
 import { recordViewSchema } from "@devproof/shared";
 import { Router, type RequestHandler } from "express";
+import type { Visitors } from "../../lib/visitor.js";
 import { requireRole } from "../../middleware/permissions.js";
+import type { Limits } from "../../middleware/rate-limit.js";
 import { validateBody, validateId } from "../../middleware/validate.js";
 import type { PostService } from "../posts/posts.service.js";
 import { createAnalyticsController, createViewController } from "./analytics.controller.js";
 import type { AnalyticsService } from "./analytics.service.js";
 
 /** The view route under /api/v1/posts. It has no login, so a view never knows the user. */
-export function createViewsRouter(posts: PostService, analytics: AnalyticsService): Router {
-  const controller = createViewController(posts, analytics);
+export function createViewsRouter(
+  posts: PostService,
+  analytics: AnalyticsService,
+  visitors: Visitors,
+  limits: Limits,
+): Router {
+  const controller = createViewController(posts, analytics, visitors);
   const router = Router();
 
   router.param("id", validateId);
-  router.post("/:id/views", validateBody(recordViewSchema), controller.record);
+  router.post(
+    "/:id/views",
+    limits.perVisitor("view"),
+    validateBody(recordViewSchema),
+    controller.record,
+  );
 
   return router;
 }

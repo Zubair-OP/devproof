@@ -11,3 +11,4 @@ Ideas that are not in the build plan go here, so they do not slip into the curre
 - Keep a list of what each admin did and when. Now nobody can see who archived a post or banned a user.
 - Stop an author from publishing a post again after an admin archived it. Now the admin has to delete it or ban the author.
 - Tell an author about a new comment, and a reader about a reply.
+- Upload source maps to Sentry, so errors in the browser show our real code. It needs one more secret on Vercel.

@@ -17,6 +17,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Only for the test of our Redis code. All other tests use a fake one.
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,5 +35,36 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm run build:shared
+      - run: npm test -w @devproof/shared -w @devproof/verifier -w @devproof/web
+      - run: npm run test:coverage -w @devproof/api
+        env:
+          TEST_REDIS_URL: redis://127.0.0.1:6379
       - run: npm run build
+
+  # Signup, write, publish, run code and comment in a real browser. The database is new and empty,
+  # and the login is fake, so this job needs no secret.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:shared
+      - run: npm run generate -w @devproof/api
+      - run: npx playwright install --with-deps --no-shell chromium
+        working-directory: apps/web
+      - run: npm run test:e2e -w @devproof/web
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright
+          path: apps/web/test-results
+          retention-days: 7

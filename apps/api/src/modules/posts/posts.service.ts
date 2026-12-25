@@ -4,6 +4,7 @@ import {
   type EditablePost,
   type OwnPostSummary,
   type ParsedSnippet,
+  type PostPage,
   type PostSummary,
   type PostVersion,
   type PublicPost,
@@ -18,6 +19,7 @@ import {
 import { AppError } from "../../lib/app-error.js";
 import { toDateCursor, type DateCursor } from "../../lib/cursor.js";
 import type { Prisma } from "../../lib/prisma.js";
+import type { PublicCache } from "../../lib/public-cache.js";
 import { slugify, withRandomEnd } from "../../lib/slug.js";
 import type { Storage } from "../../lib/storage.js";
 import { publicFields, toPublic, toPublicSummary } from "./public-post.js";
@@ -109,7 +111,36 @@ export const postNotFound = () => new AppError(404, "POST_NOT_FOUND", "This post
 const isDuplicate = (error: unknown) =>
   error instanceof PrismaErrors.PrismaClientKnownRequestError && error.code === "P2002";
 
-export function createPostService(prisma: Prisma, storage: Storage) {
+export function createPostService(prisma: Prisma, storage: Storage, cache: PublicCache) {
+  async function loadPublicList({ tag, author, cursor }: PublicListOptions): Promise<PostPage> {
+    const rows = await prisma.post.findMany({
+      where: {
+        status: "PUBLISHED",
+        author: { username: author },
+        ...(tag && { tags: { some: { tag: { name: tag } } } }),
+        // Everything after the cursor. It works even when that post is gone in the meantime.
+        ...(cursor && {
+          OR: [
+            { publishedAt: { lt: cursor.date } },
+            { publishedAt: cursor.date, id: { lt: cursor.id } },
+          ],
+        }),
+      },
+      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      take: PAGE_SIZE + 1,
+      select: publicFields,
+    });
+    const page = rows.slice(0, PAGE_SIZE);
+    const last = page.at(-1);
+    return {
+      posts: page.flatMap(toPublicSummary),
+      nextCursor:
+        rows.length > PAGE_SIZE && last?.publishedAt
+          ? toDateCursor(last.publishedAt, last.id)
+          : null,
+    };
+  }
+
   return {
     /** For the requireOwner middleware. */
     async findOwnerId(id: string): Promise<string | null> {
@@ -179,9 +210,11 @@ export function createPostService(prisma: Prisma, storage: Storage) {
     async publish(id: string, changeNote?: string): Promise<EditablePost> {
       for (let attempt = 1; ; attempt++) {
         try {
-          return await prisma.$transaction((tx) => publishInside(tx, id, changeNote), {
+          const post = await prisma.$transaction((tx) => publishInside(tx, id, changeNote), {
             timeout: 15_000,
           });
+          await cache.clear();
+          return post;
         } catch (error) {
           // Another post took the same slug at the same moment. The next try sees it.
           if (!isDuplicate(error) || attempt === 3) throw error;
@@ -200,52 +233,39 @@ export function createPostService(prisma: Prisma, storage: Storage) {
       if (row.status !== "ARCHIVED") {
         throw new AppError(409, "NOT_PUBLISHED", "Only a published post can be archived.");
       }
+      await cache.clear();
     },
 
     /** Also deletes the versions and snippets, through the foreign keys. */
     async remove(id: string): Promise<void> {
       await prisma.post.deleteMany({ where: { id } });
+      await cache.clear();
     },
 
     /** Newest first. */
-    async listPublic({ tag, author, cursor }: PublicListOptions) {
-      const rows = await prisma.post.findMany({
-        where: {
-          status: "PUBLISHED",
-          author: { username: author },
-          ...(tag && { tags: { some: { tag: { name: tag } } } }),
-          // Everything after the cursor. It works even when that post is gone in the meantime.
-          ...(cursor && {
-            OR: [
-              { publishedAt: { lt: cursor.date } },
-              { publishedAt: cursor.date, id: { lt: cursor.id } },
-            ],
-          }),
-        },
-        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-        take: PAGE_SIZE + 1,
-        select: publicFields,
-      });
-      const page = rows.slice(0, PAGE_SIZE);
-      const last = page.at(-1);
-      return {
-        posts: page.flatMap(toPublicSummary),
-        nextCursor:
-          rows.length > PAGE_SIZE && last?.publishedAt
-            ? toDateCursor(last.publishedAt, last.id)
-            : null,
-      };
+    async listPublic(options: PublicListOptions): Promise<PostPage> {
+      // Anyone can invent a cursor or a tag. Only first pages with posts are kept, so there are
+      // never more of them than real tags and authors.
+      if (options.cursor) return loadPublicList(options);
+      return cache.remember(
+        `list:${options.tag ?? ""}:${options.author ?? ""}`,
+        () => loadPublicList(options),
+        ({ posts }) => posts.length > 0,
+      );
     },
 
     async getPublic(slug: string): Promise<PublicPost> {
-      const post = toPublic(
-        await prisma.post.findUnique({
-          where: { slug, status: "PUBLISHED" },
-          select: publicFields,
-        }),
-      );
-      if (!post) throw postNotFound();
-      return post;
+      // A post that does not exist throws, so it is not kept.
+      return cache.remember(`post:${slug}`, async () => {
+        const post = toPublic(
+          await prisma.post.findUnique({
+            where: { slug, status: "PUBLISHED" },
+            select: publicFields,
+          }),
+        );
+        if (!post) throw postNotFound();
+        return post;
+      });
     },
 
     /** Stops with a 404 when readers cannot see this post. */

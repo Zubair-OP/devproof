@@ -1,18 +1,12 @@
 import { randomUUID } from "node:crypto";
-import express from "express";
-import { pinoHttp } from "pino-http";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { createTokenVerifier } from "../src/lib/token-verifier.js";
-import { createAuthenticate } from "../src/middleware/authenticate.js";
-import { errorHandler } from "../src/middleware/error-handler.js";
-import { requireRole } from "../src/middleware/permissions.js";
-import { createProfileService } from "../src/modules/profiles/profiles.service.js";
 import { bearer, startTestApp } from "./helpers/test-app.js";
 
 const test = await startTestApp();
-const { app, env, logger, login, prisma, supabase, verifyToken } = test;
+const { app, env, login, prisma, supabase } = test;
 
 const roleOf = async (id: string) =>
   (await prisma.profile.findUniqueOrThrow({ where: { id } })).role;
@@ -171,28 +165,6 @@ describe("banned users", () => {
     expect(write.status).toBe(403);
     expect(write.body.error.code).toBe("ACCOUNT_BANNED");
     expect(await roleOf(user.id)).toBe("READER");
-  });
-});
-
-// posts.test.ts checks roles and ownership on the real routes. The first admin route comes in
-// Phase 8, so a small route tests the admin check until then.
-describe("admin role", () => {
-  const guarded = express();
-
-  beforeAll(() => {
-    guarded.use(pinoHttp({ logger }));
-    guarded.use(createAuthenticate(verifyToken, createProfileService(prisma)));
-    guarded.get("/admin", requireRole("ADMIN"), (_req, res) => void res.sendStatus(200));
-    guarded.use(errorHandler);
-  });
-
-  it.each([
-    ["READER", 403],
-    ["AUTHOR", 403],
-    ["ADMIN", 200],
-  ] as const)("%s gets %i", async (role, status) => {
-    const user = await login(role);
-    expect((await request(guarded).get("/admin").set(user.headers)).status).toBe(status);
   });
 });
 

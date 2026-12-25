@@ -12,6 +12,8 @@ export function createLogger(env: Pick<Env, "NODE_ENV">): Logger {
       'req.headers["cf-connecting-ip"]',
       'req.headers["true-client-ip"]',
       'req.headers["x-forwarded-for"]',
+      'req.headers["x-visitor-ip"]',
+      'req.headers["x-website-secret"]',
       "req.remoteAddress",
     ],
   });
